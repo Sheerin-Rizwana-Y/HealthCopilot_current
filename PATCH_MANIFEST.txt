@@ -1,0 +1,26 @@
+LIFORA V3 ACCOUNT REGISTRATION + ADMIN MANAGEMENT PATCH
+
+Replace existing files:
+  backend/app/config.py
+  backend/app/database.py
+  backend/app/main.py
+  backend/app/schemas.py
+  backend/app/services/seed.py
+  frontend/src/App.jsx
+  frontend/src/styles.css
+
+Add new files:
+  backend/app/services/account_invitations.py
+  backend/tests/test_account_registration_schemas.py
+  frontend/src/AuthGate.jsx
+  frontend/src/AdminUsers.jsx
+  frontend/src/AccountSecurity.jsx
+
+Documentation/configuration:
+  ACCOUNT_REGISTRATION_ADMIN_SETUP.md
+  ACCOUNT_MANAGEMENT_ENV.example
+
+This is a patch, not a full Lifora project archive. Extract the contents into the
+existing lifora_version_3 project root. Do not extract over or replace .env.
+No .env, credentials, datasets, model weights, node_modules, .venv or database
+files are included.

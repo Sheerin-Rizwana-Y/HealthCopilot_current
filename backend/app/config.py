@@ -39,6 +39,15 @@ class Settings:
     access_token_expire_minutes = _int("ACCESS_TOKEN_EXPIRE_MINUTES", 720)
     bootstrap_admin_username = os.getenv("BOOTSTRAP_ADMIN_USERNAME", "caregiver@example.com")
     bootstrap_admin_password = os.getenv("BOOTSTRAP_ADMIN_PASSWORD", "")
+    # Optional SMTP delivery for patient-linked and Admin-issued account invitations.
+    app_public_url = os.getenv("APP_PUBLIC_URL", "http://localhost:5173").rstrip("/")
+    invitation_expire_hours = max(1, _int("INVITATION_EXPIRE_HOURS", 72))
+    smtp_host = os.getenv("SMTP_HOST", "").strip()
+    smtp_port = max(1, _int("SMTP_PORT", 587))
+    smtp_username = os.getenv("SMTP_USERNAME", "").strip()
+    smtp_password = os.getenv("SMTP_PASSWORD", "")
+    smtp_from_email = os.getenv("SMTP_FROM_EMAIL", "").strip()
+    smtp_use_tls = _bool("SMTP_USE_TLS", True)
     seed_demo_data = _bool("SEED_DEMO_DATA", True)
     cors_origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if x.strip()]
     device_ingest_token = os.getenv("DEVICE_INGEST_TOKEN", "")

@@ -32,8 +32,11 @@ def seed_demo_data() -> None:
         {"username": settings.bootstrap_admin_username},
         {"$setOnInsert": {
             "username": settings.bootstrap_admin_username,
+            "email": settings.bootstrap_admin_username.strip().lower(),
+            "full_name": "Lifora Administrator",
             "password_hash": hash_password(settings.bootstrap_admin_password),
             "role": "admin",
+            "approval_status": "active",
             "patient_ids": ["demo_patient"],
             "is_active": True,
             "created_at": now,

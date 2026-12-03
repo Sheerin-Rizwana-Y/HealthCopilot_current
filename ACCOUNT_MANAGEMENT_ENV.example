@@ -1,0 +1,12 @@
+# Optional account-invitation settings. Append the required lines to the existing
+# project-root .env file; do not replace the existing .env or its secrets.
+APP_PUBLIC_URL=http://localhost:5173
+INVITATION_EXPIRE_HOURS=72
+
+# Leave blank to show secure invitation links in the UI for manual sharing.
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USERNAME=
+SMTP_PASSWORD=
+SMTP_FROM_EMAIL=
+SMTP_USE_TLS=true

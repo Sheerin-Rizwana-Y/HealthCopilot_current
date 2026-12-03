@@ -10,7 +10,7 @@ class StrictModel(BaseModel):
 
 
 class LoginRequest(StrictModel):
-    username: str = Field(min_length=3, max_length=120)
+    username: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=1, max_length=200)
 
 
@@ -121,3 +121,121 @@ class PersonResponseRequest(StrictModel):
 class EmergencyResolveRequest(StrictModel):
     safety_confirmed: bool
     notes: str = Field(min_length=3, max_length=300)
+
+
+# Account management schemas. Public registration is restricted to patients;
+# other roles are created through patient-linked or Admin-issued invitations.
+AccountRole = Literal["patient", "caregiver", "family_member", "doctor", "technician", "admin"]
+
+
+def _normalize_email(value: str) -> str:
+    normalized = value.strip().lower()
+    if len(normalized) > 254 or not __import__("re").fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", normalized):
+        raise ValueError("Enter a valid email address")
+    return normalized
+
+
+def _validate_new_password(value: str) -> str:
+    if len(value) < 10:
+        raise ValueError("Password must contain at least 10 characters")
+    if not any(char.isalpha() for char in value) or not any(char.isdigit() for char in value):
+        raise ValueError("Password must contain at least one letter and one number")
+    return value
+
+
+class LinkedContactInput(StrictModel):
+    role: Literal["caregiver", "family_member", "doctor"]
+    full_name: str = Field(min_length=2, max_length=120)
+    email: str = Field(min_length=6, max_length=254)
+    phone: str | None = Field(default=None, max_length=24)
+    relationship: str = Field(default="", max_length=80)
+
+    @model_validator(mode="after")
+    def normalize_contact(self):
+        self.email = _normalize_email(self.email)
+        if len(self.full_name) < 2:
+            raise ValueError("Enter the contact's full name")
+        if self.phone is not None:
+            self.phone = self.phone.strip() or None
+        self.full_name = self.full_name.strip()
+        self.relationship = self.relationship.strip()
+        return self
+
+
+class PatientRegisterRequest(StrictModel):
+    full_name: str = Field(min_length=2, max_length=120)
+    email: str = Field(min_length=6, max_length=254)
+    password: str = Field(min_length=10, max_length=128)
+    phone: str | None = Field(default=None, max_length=24)
+    linked_contacts: list[LinkedContactInput] = Field(default_factory=list, max_length=3)
+
+    @model_validator(mode="after")
+    def validate_registration(self):
+        self.full_name = self.full_name.strip()
+        if len(self.full_name) < 2:
+            raise ValueError("Enter the patient's full name")
+        self.email = _normalize_email(self.email)
+        self.password = _validate_new_password(self.password)
+        if self.phone is not None:
+            self.phone = self.phone.strip() or None
+        roles = [contact.role for contact in self.linked_contacts]
+        if len(roles) != len(set(roles)):
+            raise ValueError("Add at most one contact for each role")
+        contact_emails = [contact.email for contact in self.linked_contacts]
+        if len(contact_emails) != len(set(contact_emails)):
+            raise ValueError("Each linked contact must use a different email address")
+        if any(contact.email == self.email for contact in self.linked_contacts):
+            raise ValueError("A linked contact must use a different email from the patient")
+        return self
+
+
+class InvitationAcceptRequest(StrictModel):
+    token: str = Field(min_length=32, max_length=256)
+    password: str = Field(min_length=10, max_length=128)
+
+    @model_validator(mode="after")
+    def validate_password(self):
+        self.password = _validate_new_password(self.password)
+        return self
+
+
+class ChangePasswordRequest(StrictModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=10, max_length=128)
+
+    @model_validator(mode="after")
+    def validate_password(self):
+        self.new_password = _validate_new_password(self.new_password)
+        if self.current_password == self.new_password:
+            raise ValueError("New password must be different from the current password")
+        return self
+
+
+class AdminInviteRequest(StrictModel):
+    full_name: str = Field(min_length=2, max_length=120)
+    email: str = Field(min_length=6, max_length=254)
+    role: Literal["caregiver", "family_member", "doctor", "technician", "admin"]
+    patient_ids: list[str] = Field(default_factory=list, max_length=100)
+
+    @model_validator(mode="after")
+    def normalize_invite(self):
+        self.full_name = self.full_name.strip()
+        if len(self.full_name) < 2:
+            raise ValueError("Enter the user's full name")
+        self.email = _normalize_email(self.email)
+        self.patient_ids = list(dict.fromkeys(item.strip() for item in self.patient_ids if item.strip()))
+        if self.role == "technician" and self.patient_ids:
+            raise ValueError("Technician invitations cannot include patient access; an Admin may assign access later")
+        return self
+
+
+class AdminUserUpdateRequest(StrictModel):
+    role: AccountRole | None = None
+    is_active: bool | None = None
+    patient_ids: list[str] | None = Field(default=None, max_length=100)
+
+    @model_validator(mode="after")
+    def normalize_update(self):
+        if self.patient_ids is not None:
+            self.patient_ids = list(dict.fromkeys(item.strip() for item in self.patient_ids if item.strip()))
+        return self
