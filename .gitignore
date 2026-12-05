@@ -46,3 +46,6 @@ generated_reports/
 datasets/sisfall/cnn_lstm_windows/train_X.f32
 
 datasets/
+
+/rag-llm/embeddings/patients/
+/rag-llm/knowledge_base/patients/

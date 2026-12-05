@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { api } from './api.js';
+import { validateRegistration } from './registrationValidation.js';
 
 const CONTACT_ROLES = [
   { role: 'caregiver', label: 'Caregiver' },
@@ -36,13 +37,10 @@ export default function AuthGate({ onLogin, onAuthenticated, busy, error }) {
     event.preventDefault();
     setFormError('');
     setRegistrationResult(null);
-    if (password !== confirmPassword) {
-      setFormError('The passwords do not match.');
-      return;
-    }
     const linkedContacts = contacts.filter((contact) => contact.full_name.trim() || contact.email.trim() || contact.phone.trim());
-    if (linkedContacts.some((contact) => !contact.full_name.trim() || !contact.email.trim())) {
-      setFormError('For each linked contact you add, enter both their name and email address.');
+    const validationError = validateRegistration({ fullName, email, phone, password, confirmPassword, linkedContacts });
+    if (validationError) {
+      setFormError(validationError);
       return;
     }
     setFormBusy(true);
@@ -52,10 +50,10 @@ export default function AuthGate({ onLogin, onAuthenticated, busy, error }) {
         body: {
           full_name: fullName,
           email,
-          phone: phone || null,
+          phone: phone.trim(),
           password,
           linked_contacts: linkedContacts.map(({ role, full_name, email, phone, relationship }) => ({
-            role, full_name, email, phone: phone || null, relationship,
+            role, full_name, email, phone: phone.trim(), relationship,
           })),
         },
       });
@@ -124,7 +122,7 @@ export default function AuthGate({ onLogin, onAuthenticated, busy, error }) {
             <div className="auth-form-grid">
               <label>Patient full name<input value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" required maxLength={120} /></label>
               <label>Email address<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required maxLength={254} /></label>
-              <label>Phone number <span className="muted-inline">(optional)</span><input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" maxLength={24} /></label>
+              <label>Phone number (with country code)<input required placeholder="+91…" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" maxLength={24} /></label>
               <label>Create password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label>
               <label>Confirm password<input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" minLength={10} required /></label>
             </div>
@@ -135,8 +133,7 @@ export default function AuthGate({ onLogin, onAuthenticated, busy, error }) {
                   <strong>{CONTACT_ROLES[index].label}</strong>
                   <label>Full name<input value={contact.full_name} onChange={(event) => updateContact(index, 'full_name', event.target.value)} maxLength={120} /></label>
                   <label>Email address<input type="email" value={contact.email} onChange={(event) => updateContact(index, 'email', event.target.value)} maxLength={254} /></label>
-                  <label>Phone <span className="muted-inline">(optional)</span><input type="tel" value={contact.phone} onChange={(event) => updateContact(index, 'phone', event.target.value)} maxLength={24} /></label>
-                  <label>Relationship / notes <span className="muted-inline">(optional)</span><input value={contact.relationship} onChange={(event) => updateContact(index, 'relationship', event.target.value)} maxLength={80} /></label>
+                  <label>Phone (with country code)<input placeholder="+91…" type="tel" value={contact.phone} onChange={(event) => updateContact(index, 'phone', event.target.value)} maxLength={24} /></label>
                 </section>)}
               </div>
             </div>
