@@ -18,7 +18,8 @@ export async function api(path, { token, method = 'GET', body, headers = {} } = 
     ? await response.json()
     : await response.text();
   if (!response.ok) {
-    const detail = typeof payload === 'object' ? payload.detail || JSON.stringify(payload) : payload;
+    const raw = payload && typeof payload === 'object' ? payload.detail : payload;
+    const detail = Array.isArray(raw) ? raw.map((item) => `${(item.loc || []).slice(1).join('.') || 'Request'}: ${item.msg || 'Invalid value'}`).join('; ') : typeof raw === 'string' ? raw : ''; 
     throw new Error(detail || `Request failed (${response.status})`);
   }
   return payload;

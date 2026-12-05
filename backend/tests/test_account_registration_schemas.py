@@ -21,15 +21,28 @@ class PatientRegistrationSchemaTests(unittest.TestCase):
             full_name="  Test Patient  ",
             email=" TEST.PATIENT@EXAMPLE.COM ",
             password="strongpass123",
+            phone="+919876543210",
             linked_contacts=[{
                 "role": "caregiver",
                 "full_name": "Test Caregiver",
                 "email": "CARE.GIVER@example.com",
+                "phone": "+919876543211",
             }],
         )
         self.assertEqual(payload.email, "test.patient@example.com")
         self.assertEqual(payload.full_name, "Test Patient")
         self.assertEqual(payload.linked_contacts[0].email, "care.giver@example.com")
+
+    def test_phone_required_and_normalized(self):
+        base = dict(full_name="Test Patient", email="patient@example.com", password="strongpass123")
+        for phone in (None, "", "123", "9876543210"):
+            with self.assertRaises(ValueError):
+                PatientRegisterRequest(**base, phone=phone)
+        self.assertEqual(PatientRegisterRequest(**base, phone="+91 98765-43210").phone, "+919876543210")
+
+    def test_contact_phone_required(self):
+        with self.assertRaises(ValueError):
+            PatientRegisterRequest(full_name="Test Patient", email="patient@example.com", password="strongpass123", phone="+919876543210", linked_contacts=[dict(role="doctor", full_name="Test Doctor", email="doctor@example.com")])
 
     def test_public_registration_cannot_select_an_admin_role(self):
         with self.assertRaises(Exception):
@@ -37,6 +50,7 @@ class PatientRegistrationSchemaTests(unittest.TestCase):
                 full_name="Test Patient",
                 email="patient@example.com",
                 password="strongpass123",
+                phone="+919876543210",
                 role="admin",
             )
 
@@ -46,9 +60,10 @@ class PatientRegistrationSchemaTests(unittest.TestCase):
                 full_name="Test Patient",
                 email="patient@example.com",
                 password="strongpass123",
+                phone="+919876543210",
                 linked_contacts=[
-                    {"role": "caregiver", "full_name": "Caregiver", "email": "same@example.com"},
-                    {"role": "doctor", "full_name": "Doctor", "email": "same@example.com"},
+                    {"role": "caregiver", "full_name": "Caregiver", "email": "same@example.com", "phone": "+919876543211"},
+                    {"role": "doctor", "full_name": "Doctor", "email": "same@example.com", "phone": "+919876543211"},
                 ],
             )
 
@@ -58,9 +73,10 @@ class PatientRegistrationSchemaTests(unittest.TestCase):
                 full_name="Test Patient",
                 email="patient@example.com",
                 password="strongpass123",
+                phone="+919876543210",
                 linked_contacts=[
-                    {"role": "caregiver", "full_name": "Care One", "email": "one@example.com"},
-                    {"role": "caregiver", "full_name": "Care Two", "email": "two@example.com"},
+                    {"role": "caregiver", "full_name": "Care One", "email": "one@example.com", "phone": "+919876543211"},
+                    {"role": "caregiver", "full_name": "Care Two", "email": "two@example.com", "phone": "+919876543211"},
                 ],
             )
 
@@ -70,6 +86,7 @@ class PatientRegistrationSchemaTests(unittest.TestCase):
                 full_name="Test Patient",
                 email="patient@example.com",
                 password="onlylettersxxx",
+            phone="+919876543210",
             )
 
     def test_admin_can_invite_technician_but_technician_has_no_initial_patient_access(self):
@@ -92,6 +109,7 @@ class PatientRegistrationSchemaTests(unittest.TestCase):
             ChangePasswordRequest(
                 current_password="strongpass123",
                 new_password="strongpass123",
+            phone="+919876543210",
             )
 
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
+import re
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -135,6 +136,14 @@ def _normalize_email(value: str) -> str:
     return normalized
 
 
+def _normalize_registration_phone(value: str) -> str:
+    # Require an explicit country code; do not guess the patient's country.
+    normalized = re.sub(r"[ ()-]", "", value.strip())
+    if not re.fullmatch(r"\+[1-9][0-9]{7,14}", normalized):
+        raise ValueError("Enter a phone number with country code, e.g. +919876543210")
+    return normalized
+
+
 def _validate_new_password(value: str) -> str:
     if len(value) < 10:
         raise ValueError("Password must contain at least 10 characters")
@@ -147,16 +156,15 @@ class LinkedContactInput(StrictModel):
     role: Literal["caregiver", "family_member", "doctor"]
     full_name: str = Field(min_length=2, max_length=120)
     email: str = Field(min_length=6, max_length=254)
-    phone: str | None = Field(default=None, max_length=24)
+    phone: str = Field(min_length=1, max_length=24)
     relationship: str = Field(default="", max_length=80)
 
     @model_validator(mode="after")
     def normalize_contact(self):
         self.email = _normalize_email(self.email)
-        if len(self.full_name) < 2:
+        if len(self.full_name.strip()) < 2:
             raise ValueError("Enter the contact's full name")
-        if self.phone is not None:
-            self.phone = self.phone.strip() or None
+        self.phone = _normalize_registration_phone(self.phone)
         self.full_name = self.full_name.strip()
         self.relationship = self.relationship.strip()
         return self
@@ -166,7 +174,7 @@ class PatientRegisterRequest(StrictModel):
     full_name: str = Field(min_length=2, max_length=120)
     email: str = Field(min_length=6, max_length=254)
     password: str = Field(min_length=10, max_length=128)
-    phone: str | None = Field(default=None, max_length=24)
+    phone: str = Field(min_length=1, max_length=24)
     linked_contacts: list[LinkedContactInput] = Field(default_factory=list, max_length=3)
 
     @model_validator(mode="after")
@@ -176,8 +184,7 @@ class PatientRegisterRequest(StrictModel):
             raise ValueError("Enter the patient's full name")
         self.email = _normalize_email(self.email)
         self.password = _validate_new_password(self.password)
-        if self.phone is not None:
-            self.phone = self.phone.strip() or None
+        self.phone = _normalize_registration_phone(self.phone)
         roles = [contact.role for contact in self.linked_contacts]
         if len(roles) != len(set(roles)):
             raise ValueError("Add at most one contact for each role")
