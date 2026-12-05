@@ -1,0 +1,14 @@
+{
+  "patient_id": "PAT-94ADF8A50EBF",
+  "document_id": "409897a4003e701f84399d96f520516852f52b67ee19f2ab8e0c5c3d14973799",
+  "original_filename": "Maya_blood_laboratory_report.pdf",
+  "stored_report": "report_409897a4003e.pdf",
+  "ingested_at": "2026-12-04T17:11:03.484206+00:00",
+  "page_count": 1,
+  "pages": [
+    {
+      "page": 1,
+      "text": "SYNTHETIC MEDICAL RECORD\n\nSOFTWARE TESTING ONLY - NOT A REAL CLINICAL REPORT\n\nBlood laboratory report\nPatient: Maya    |   Patient ID: PAT-001\nAge: 68 years    |  Sex: Female\nReport date: 04 December 2026\nMedical history: Type 2 diabetes; hypertension\n\n\n Test / measurement            Result               Reference range*        Flag\n\n\n Fasting plasma glucose         182 mg/dL            70-99                   High\n\n\nHbA1c                           8.2 %                   4.0-5.6                  High\n\n\nHemoglobin                     12.6 g/dL             12-16                   Normal\n\n\n Creatinine                        0.9 mg/dL               0.6-1.1                 Normal\n\n\nReport observations\nSynthetic findings: elevated fasting glucose and HbA1c.\n\n*Reference ranges are illustrative adult ranges, not configured application thresholds or individualized clinical\ntargets.\n\nAll names, identifiers and measurements are fictional. Not valid for diagnosis or treatment."
+    }
+  ]
+}
