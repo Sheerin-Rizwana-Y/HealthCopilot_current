@@ -126,7 +126,7 @@ export default function AdminUsers({ token, patients }) {
               <label>Role<select value={draft.role} onChange={(event) => updateDraft(item.username, 'role', event.target.value)}>
                 {['patient', ...INVITABLE_ROLES].map((value) => <option key={value} value={value}>{value.replaceAll('_', ' ')}</option>)}
               </select></label>
-              <label>Patient assignments<select multiple value={draft.patient_ids} onChange={(event) => updateDraft(item.username, 'patient_ids', Array.from(event.target.selectedOptions, (option) => option.value))}>
+              <label>Patient assignments<select multiple disabled={draft.role === 'technician'} value={draft.patient_ids} onChange={(event) => updateDraft(item.username, 'patient_ids', Array.from(event.target.selectedOptions, (option) => option.value))}>
                 {patients.map((patient) => <option key={patient.patient_id} value={patient.patient_id}>{patient.display_name} · {patient.patient_id}</option>)}
               </select></label>
               <label className="admin-active-toggle"><input type="checkbox" checked={draft.is_active} onChange={(event) => updateDraft(item.username, 'is_active', event.target.checked)} /> Account active</label>

@@ -109,7 +109,7 @@ class PatientRegistrationSchemaTests(unittest.TestCase):
             ChangePasswordRequest(
                 current_password="strongpass123",
                 new_password="strongpass123",
-            phone="+919876543210",
+                confirm_password="strongpass123",
             )
 
 

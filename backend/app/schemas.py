@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 import re
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
 
 
 class StrictModel(BaseModel):
@@ -197,21 +197,26 @@ class PatientRegisterRequest(StrictModel):
 
 
 class InvitationAcceptRequest(StrictModel):
+    phone: str = Field(min_length=1, max_length=24)
     token: str = Field(min_length=32, max_length=256)
     password: str = Field(min_length=10, max_length=128)
 
     @model_validator(mode="after")
     def validate_password(self):
         self.password = _validate_new_password(self.password)
+        self.phone = _normalize_registration_phone(self.phone)
         return self
 
 
 class ChangePasswordRequest(StrictModel):
+    confirm_password: str = Field(min_length=10, max_length=128)
     current_password: str = Field(min_length=1, max_length=128)
     new_password: str = Field(min_length=10, max_length=128)
 
     @model_validator(mode="after")
     def validate_password(self):
+        if self.new_password != self.confirm_password:
+            raise ValueError("The new passwords do not match")
         self.new_password = _validate_new_password(self.new_password)
         if self.current_password == self.new_password:
             raise ValueError("New password must be different from the current password")
@@ -246,3 +251,38 @@ class AdminUserUpdateRequest(StrictModel):
         if self.patient_ids is not None:
             self.patient_ids = list(dict.fromkeys(item.strip() for item in self.patient_ids if item.strip()))
         return self
+
+
+class ProfileUpdateRequest(StrictModel):
+    # A full editable profile form: phone cannot be omitted, even for legacy accounts.
+    full_name: str = Field(min_length=2, max_length=120)
+    phone: str = Field(min_length=1, max_length=24)
+    date_of_birth: date | None = None
+    gender: Literal["", "female", "male", "other", "prefer_not_to_say"] = ""
+    address: str = Field(default="", max_length=500)
+    hospital_clinic: str = Field(default="", max_length=200)
+
+    @field_validator("full_name")
+    @classmethod
+    def validate_name(cls, value):
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("Enter your full name")
+        return value
+
+    @field_validator("phone")
+    @classmethod
+    def validate_phone(cls, value):
+        return _normalize_registration_phone(value)
+
+    @field_validator("date_of_birth")
+    @classmethod
+    def validate_birth(cls, value):
+        if value and (value > date.today() or value.year < 1900):
+            raise ValueError("Date of birth must be between 1900-01-01 and today")
+        return value
+
+    @field_validator("address", "hospital_clinic")
+    @classmethod
+    def strip_text(cls, value):
+        return value.strip()

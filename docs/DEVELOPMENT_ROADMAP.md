@@ -1,13 +1,13 @@
 # Development roadmap
 
-20 planned feature PRs, not a quota. Reorder dependencies to follow master requirements section 21 (backend before dependent UI); record any changes. PR02/03 first. Each PR must be independently useful and tested.
+20 planned feature PRs, not a quota. Reorder dependencies to follow master requirements section 21 (backend before dependent UI); record any changes. PR02 merged; PR03 is on hold and PR04 was brought forward by owner instruction. Each PR must be independently useful and tested.
 
 | PR | Branch | Scope | Status |
 |---|---|---|---|
 | 01 | `fix/registration` | Registration validation and configuration protection | Merged #1 |
-| 02 | `fix/report-upload` | Secure report upload/view/download, asynchronous indexing lifecycle and safe logs | Implemented locally; awaiting owner review, not committed/merged |
-| 03 | `fix/faiss-indexing` | Atomic index publication, locking, persistence, isolation and diagnostics | Pending |
-| 04 | `feat/user-profiles` | Account profile fields and provisioning validation | Pending |
+| 02 | `fix/report-upload` | Secure report upload/view/download, asynchronous indexing lifecycle and safe logs | Merged GitHub #2; verified 2026-12-05 |
+| 03 | `fix/faiss-indexing` | Atomic index publication, locking, persistence, isolation and diagnostics | On hold by owner instruction |
+| 04 | `feat/user-profiles` | Account profiles, settings and secure provisioning | Implemented/tested; publication authorized after final review; unmerged |
 | 05 | `feat/role-permissions` | Backend authorization, additive migrations and access tests | Pending |
 | 06 | `feat/auth-ui` | Responsive standalone authentication | Pending |
 | 07 | `feat/sidebar` | Branding, compact navigation and settings | Pending |
@@ -29,3 +29,5 @@
 Inspect actual upload/storage/download authorization. Return promptly after validated durable storage; persist queued/processing/indexed/failed status, safe retry and recovery after restart. Avoid duplicate extraction and unnecessary copies where compatible; preserve existing documents and metadata. Use patient-scoped duplicate handling and safe logs. Show status and authorized view/download in UI; indexing failure must not prevent document access. Test invalid PDFs, size, duplicate/concurrent requests, cross-patient denial, worker failure/retry and restart. Coordinate index atomicity with PR03; do not introduce unsafe concurrent writers. Do not use an in-memory-only task as durable processing. Document migration, worker lifecycle and rollback.
 
 PR02 verification and deployment limits are recorded in PROJECT_PROGRESS.md and PR02_REPORT_UPLOAD.md. Minimal shared locking and incomplete-publication detection were brought forward from PR03 because background indexing requires them; full atomic publication remains PR03.
+
+PR04 evidence: [PR04_USER_PROFILES.md](PR04_USER_PROFILES.md). Merged roadmap count remains **2/20** until PR04 is actually merged; roadmap IDs are not GitHub PR numbers.
