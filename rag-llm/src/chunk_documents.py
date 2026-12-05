@@ -1,10 +1,11 @@
+from pipeline_lock import RAG_ROOT, locked_patient
 
 import argparse
 import hashlib
 import json
 from pathlib import Path
 
-BASE = Path("rag-llm/knowledge_base/patients")
+BASE = RAG_ROOT / "knowledge_base" / "patients"
 
 
 def chunk_text(text, chunk_size=120, overlap=25):
@@ -23,6 +24,7 @@ def chunk_text(text, chunk_size=120, overlap=25):
             break
 
 
+@locked_patient
 def process_patient(patient_id):
     if (
         not patient_id
@@ -78,15 +80,7 @@ def process_patient(patient_id):
         for chunk in chunks:
             f.write(json.dumps(chunk, ensure_ascii=False) + "\n")
 
-    print("\n--- CARECOPILOT DOCUMENT CHUNKING ---")
-    print("Patient:", patient_id)
-    print("Reports:", len(files))
-    print("Chunks:", len(chunks))
-    print("Output:", output)
-
-    if chunks:
-        print("\nFirst chunk:")
-        print(chunks[0]["text"][:400])
+    print("Document chunking completed")
 
 
 if __name__ == "__main__":

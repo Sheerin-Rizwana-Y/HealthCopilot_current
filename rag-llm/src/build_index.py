@@ -1,4 +1,6 @@
+from pipeline_lock import RAG_ROOT, locked_patient
 
+from functools import lru_cache
 import argparse
 import json
 import re
@@ -8,10 +10,16 @@ import faiss
 import numpy as np
 from sentence_transformers import SentenceTransformer
 
-BASE = Path("rag-llm")
+BASE = RAG_ROOT
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 
 
+@lru_cache(maxsize=1)
+def embedding_model():
+    return SentenceTransformer(MODEL_NAME, local_files_only=True)
+
+
+@locked_patient
 def build_index(patient_id):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", patient_id):
         raise ValueError("Invalid patient ID")
@@ -44,7 +52,7 @@ def build_index(patient_id):
     texts = [chunk["text"] for chunk in chunks]
 
     print("Loading embedding model...")
-    model = SentenceTransformer(MODEL_NAME)
+    model = embedding_model()
 
     print("Generating embeddings...")
     vectors = model.encode(
@@ -66,6 +74,8 @@ def build_index(patient_id):
     output = BASE / "embeddings" / "patients" / patient_id
     output.mkdir(parents=True, exist_ok=True)
 
+    pending = output / ".publication-pending"
+    pending.write_text("incomplete", encoding="ascii")
     faiss.write_index(
         index,
         str(output / "index.faiss")
@@ -87,14 +97,8 @@ def build_index(patient_id):
         encoding="utf-8"
     )
 
-    print("\n--- CARECOPILOT FAISS INDEX ---")
-    print("Patient:", patient_id)
-    print("Embedding model:", MODEL_NAME)
-    print("Total chunks:", len(chunks))
-    print("Vector dimension:", dimension)
-    print("FAISS vectors:", index.ntotal)
-    print("Index saved:", output / "index.faiss")
-    print("Metadata saved:", output / "metadata.json")
+    pending.unlink()
+    print("Patient index build completed")
 
 
 if __name__ == "__main__":

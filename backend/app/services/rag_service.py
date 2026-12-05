@@ -4,24 +4,13 @@ import hashlib
 import importlib
 import json
 import re
-import subprocess
 import sys
-import threading
 import time
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 
 from ..config import PROJECT_ROOT, settings
-
-_index_locks: dict[str, threading.Lock] = {}
-_lock_guard = threading.Lock()
-
-
-def _patient_lock(patient_id: str) -> threading.Lock:
-    with _lock_guard:
-        return _index_locks.setdefault(patient_id, threading.Lock())
-
 
 def rag_status() -> dict:
     src = settings.rag_src_dir
@@ -39,38 +28,35 @@ def rag_status() -> dict:
     }
 
 
-def index_report(pdf_path: Path, patient_id: str) -> dict:
-    """Run the existing ingestion -> chunking -> FAISS build pipeline."""
-    src = settings.rag_src_dir
-    required = [src / "ingest_pdf.py", src / "chunk_documents.py", src / "build_index.py"]
-    missing = [p.name for p in required if not p.is_file()]
-    if missing:
-        raise FileNotFoundError("Existing RAG scripts are missing: " + ", ".join(missing))
+def index_report(pdf_path: Path, patient_id: str, cached_extraction: bool = False) -> dict:
+    """Dedicated worker only. Local stages share a lock with CLI writes and retrieval."""
+    import os
+    from contextlib import redirect_stdout, redirect_stderr
+    from .reports import write_durable
 
-    with _patient_lock(patient_id):
-        outputs = []
-        commands = [
-            [sys.executable, str(src / "ingest_pdf.py"), "--pdf", str(pdf_path), "--patient-id", patient_id],
-            [sys.executable, str(src / "chunk_documents.py"), "--patient-id", patient_id],
-            [sys.executable, str(src / "build_index.py"), "--patient-id", patient_id],
-        ]
-        for command in commands:
-            completed = subprocess.run(
-                command,
-                cwd=str(PROJECT_ROOT),
-                capture_output=True,
-                text=True,
-                timeout=240,
-                check=False,
-            )
-            combined = (completed.stdout or "") + ("\n" + completed.stderr if completed.stderr else "")
-            outputs.append(combined[-5000:])
-            if completed.returncode != 0:
-                raise RuntimeError(
-                    f"RAG stage failed ({Path(command[1]).name}, exit {completed.returncode}). "
-                    f"Last output:\n{combined[-1800:]}"
-                )
-        return {"status": "indexed", "output": "\n".join(outputs)[-10000:]}
+    lock_module = _load_rag_module("pipeline_lock")
+    with lock_module.patient_lock(patient_id):
+        # Suppress third-party diagnostics, paths and document content in this worker process.
+        with open(os.devnull, "w") as sink, redirect_stdout(sink), redirect_stderr(sink):
+            if cached_extraction:
+                sidecar = pdf_path.parent / "extracted.json"
+                extracted = json.loads(sidecar.read_text(encoding="utf-8"))
+                digest = hashlib.sha256(pdf_path.read_bytes()).hexdigest()
+                if extracted.get("patient_id") != patient_id or extracted.get("document_id") != digest:
+                    raise ValueError("Cached extraction mismatch")
+                target = lock_module.RAG_ROOT / "knowledge_base" / "patients" / patient_id / "extracted"
+                target.mkdir(parents=True, exist_ok=True)
+                destination = target / f"report_{digest[:12]}.json"
+                temporary = target / f".{digest}.tmp"
+                # A crashed worker may leave only its temporary publication file.
+                temporary.unlink(missing_ok=True)
+                write_durable(temporary, json.dumps(extracted, ensure_ascii=False).encode("utf-8"))
+                os.replace(temporary, destination)
+            else:
+                _load_rag_module("ingest_pdf").ingest(pdf_path, patient_id)
+            _load_rag_module("chunk_documents").process_patient(patient_id)
+            _load_rag_module("build_index").build_index(patient_id)
+    return {"status": "indexed"}
 
 
 def _is_synthetic_demo_dataset(patient_id: str) -> bool:

@@ -23,6 +23,7 @@ import numpy as np
 import update_knowledge_base as updater
 import retrieve as retrieval_module
 import explain_timeline as timeline_module
+import pipeline_lock
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,7 +45,7 @@ class DummyIndex:
 
 
 class DummyEmbeddingModel:
-    def __init__(self, _model_name):
+    def __init__(self, _model_name, **_kwargs):
         pass
 
     def encode(self, _texts, **_kwargs):
@@ -56,6 +57,11 @@ class TestPhase3Safety(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(prefix="carecopilot_security_")
         self.addCleanup(self.tmp.cleanup)
         self.base = Path(self.tmp.name)
+        pipeline_lock.patient_lock.cache_clear()
+        lock_root = patch.object(pipeline_lock, "RAG_ROOT", self.base / "rag")
+        lock_root.start()
+        self.addCleanup(lock_root.stop)
+        self.addCleanup(pipeline_lock.patient_lock.cache_clear)
 
     def extracted_record(self, *, patient="demo_patient", marker=True, doc_id=GOOD_ID):
         body = (MARKER + "\nPatient: Demo Patient") if marker else "Real patient record"
@@ -207,6 +213,21 @@ class TestPhase3Safety(unittest.TestCase):
             updater.publish_with_rollback(entries, backup, simulate_failure=True)
         for n, (_source, target) in enumerate(entries):
             self.assertEqual(target.read_bytes(), f"old-{n}".encode())
+
+    def test_17_staged_ingestion_keeps_outputs_in_staging(self):
+        sample = self.base / "demo_staged.pdf"
+        with updater.pymupdf.open() as document:
+            page = document.new_page()
+            page.insert_text((40, 40), MARKER + "\nPatient: Demo Patient")
+            document.save(str(sample))
+        stage = self.base / "stage"
+        stage.mkdir()
+        updater.run_script("ingest_pdf.py", stage, "--pdf", str(sample), "--patient-id", "demo_patient")
+        updater.run_script("chunk_documents.py", stage, "--patient-id", "demo_patient")
+        patient = stage / "rag-llm" / "knowledge_base" / "patients" / "demo_patient"
+        self.assertEqual(len(list((patient / "extracted").glob("*.json"))), 1)
+        self.assertTrue((patient / "chunks" / "chunks.jsonl").is_file())
+        self.assertFalse((pipeline_lock.RAG_ROOT / "knowledge_base").exists())
 
 
 if __name__ == "__main__":

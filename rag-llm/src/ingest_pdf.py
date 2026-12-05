@@ -1,3 +1,4 @@
+from pipeline_lock import RAG_ROOT, locked_patient
 
 import argparse
 import hashlib
@@ -9,7 +10,7 @@ from pathlib import Path
 
 import pymupdf as fitz
 
-BASE = Path("rag-llm/knowledge_base/patients")
+BASE = RAG_ROOT / "knowledge_base" / "patients"
 
 
 def make_demo_pdf():
@@ -42,6 +43,7 @@ def make_demo_pdf():
     return path
 
 
+@locked_patient
 def ingest(pdf_path, patient_id):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", patient_id):
         raise ValueError("Invalid patient ID")
@@ -97,11 +99,7 @@ def ingest(pdf_path, patient_id):
         encoding="utf-8"
     )
 
-    print("\n--- CARECOPILOT PDF INGESTION ---")
-    print("Patient ID:", patient_id)
-    print("Pages:", len(pages))
-    print("Text characters:", sum(len(p["text"]) for p in pages))
-    print("Saved:", output)
+    print("Document extraction completed")
 
 
 if __name__ == "__main__":

@@ -1,9 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import logging
-import re
 import secrets
 import uuid
 from contextlib import asynccontextmanager
@@ -11,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pymupdf
-from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile, status
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pymongo import DESCENDING
@@ -46,7 +44,8 @@ from .services.account_invitations import create_invitation, rotate_invitation, 
 from .services.contact_crypto import decrypt_phone, decrypt_value, encrypt_phone, encrypt_value
 from .services.emergency import acknowledge_event, emergency_monitor_loop, emergency_status, on_reading, resolve_event
 from .services.ml_service import model_status
-from .services.rag_service import answer_question, index_report, rag_status
+from .services.rag_service import answer_question, rag_status
+from .services.reports import REPORT_ROLES, public_report, store_report, retry_report, report_path
 from .services.seed import seed_demo_data
 
 logger = logging.getLogger(__name__)
@@ -166,22 +165,6 @@ def store_vital(patient_id: str, reading: dict, source_override: str | None = No
             "source": record.get("source", "unknown"),
         })
     return record
-
-
-def public_report(document: dict) -> dict:
-    result = serialize_document(document)
-    if result is not None:
-        result.pop("local_path", None)
-        result.pop("index_output_tail", None)
-    return result
-
-
-def safe_filename(filename: str | None) -> str:
-    base = Path(filename or "report.pdf").name
-    base = re.sub(r"[^A-Za-z0-9._-]", "_", base)[:120]
-    if not base.lower().endswith(".pdf"):
-        base += ".pdf"
-    return base
 
 
 @app.get("/api/v1/health")
@@ -787,120 +770,57 @@ def create_history(patient_id: str, payload: HistoryCreate, user: dict = Depends
     return serialize_document(record)
 
 
+def authorize_reports(patient_id, user):
+    require_roles(user, *REPORT_ROLES)
+    return get_patient_or_404(patient_id, user)
+
+
+def find_report(patient_id, report_id, user):
+    authorize_reports(patient_id, user)
+    record = db.reports.find_one({"patient_id": patient_id, "report_id": report_id})
+    if not record:
+        raise HTTPException(404, "Report not found")
+    return record
+
+
 @app.get("/api/v1/patients/{patient_id}/reports")
 def list_reports(patient_id: str, user: dict = Depends(get_current_user)):
-    get_patient_or_404(patient_id, user)
+    authorize_reports(patient_id, user)
     return [public_report(x) for x in db.reports.find({"patient_id": patient_id}).sort("created_at", DESCENDING)]
 
 
 @app.post("/api/v1/patients/{patient_id}/reports", status_code=201)
-def upload_report(patient_id: str, file: UploadFile = File(...), user: dict = Depends(get_current_user)):
-    require_roles(user, "caregiver", "doctor", "admin")
-    patient = get_patient_or_404(patient_id, user)
-    filename = safe_filename(file.filename)
-    if not filename.lower().endswith(".pdf") or file.content_type not in {"application/pdf", "application/octet-stream", None}:
-        raise HTTPException(status_code=415, detail="Only PDF uploads are supported")
+def upload_report(patient_id: str, file: UploadFile = File(...), category: str = Form("general"), user: dict = Depends(get_current_user)):
+    patient = authorize_reports(patient_id, user)
+    return store_report(db.reports, patient_id, patient, user, file, category)
 
-    content = file.file.read(settings.max_upload_mb * 1024 * 1024 + 1)
-    if len(content) > settings.max_upload_mb * 1024 * 1024:
-        raise HTTPException(status_code=413, detail=f"PDF exceeds {settings.max_upload_mb} MB limit")
-    if not content.startswith(b"%PDF-"):
-        raise HTTPException(status_code=415, detail="Uploaded file does not have a PDF signature")
 
-    try:
-        with pymupdf.open(stream=content, filetype="pdf") as document:
-            if document.needs_pass or len(document) == 0:
-                raise HTTPException(status_code=422, detail="Encrypted or empty PDFs are not supported")
-            extracted_text = "\n".join(page.get_text("text", sort=True) for page in document)
-            page_count = len(document)
-    except HTTPException:
-        raise
-    except Exception as exc:
-        raise HTTPException(status_code=422, detail="PDF could not be parsed") from exc
+@app.get("/api/v1/patients/{patient_id}/reports/{report_id}")
+def report_status(patient_id: str, report_id: str, user: dict = Depends(get_current_user)):
+    return public_report(find_report(patient_id, report_id, user))
 
-    if not extracted_text.strip():
-        raise HTTPException(status_code=422, detail="No selectable text found. OCR for scanned PDFs is not enabled in this version.")
 
-    if not settings.allow_real_report_uploads:
-        if patient_id != "demo_patient" or "SYNTHETIC MEDICAL REPORT - TEST ONLY" not in extracted_text or "Patient: Demo Patient" not in extracted_text:
-            raise HTTPException(
-                status_code=403,
-                detail="Synthetic-only upload mode is enabled. Set ALLOW_REAL_REPORT_UPLOADS=true only after local-storage, access-control, backup and privacy review.",
-            )
+@app.post("/api/v1/patients/{patient_id}/reports/{report_id}/retry")
+def retry_report_processing(patient_id: str, report_id: str, user: dict = Depends(get_current_user)):
+    return {"report": retry_report(db.reports, find_report(patient_id, report_id, user))}
 
-    digest = hashlib.sha256(content).hexdigest()
-    existing = db.reports.find_one({"patient_id": patient_id, "sha256": digest})
-    if existing:
-        if existing.get("index_status") == "indexed":
-            return {"report": public_report(existing), "message": "This exact PDF was already uploaded and indexed; duplicate skipped."}
-        existing_path = Path(existing.get("local_path", ""))
-        if existing_path.is_file():
-            try:
-                retry_result = index_report(existing_path, patient_id)
-                db.reports.update_one(
-                    {"report_id": existing["report_id"]},
-                    {"$set": {"index_status": "indexed", "indexed_at": now_utc(), "index_output_tail": retry_result.get("output", "")[-2500:]}, "$unset": {"index_error": ""}},
-                )
-                existing["index_status"] = "indexed"
-                existing["indexed_at"] = now_utc()
-                existing.pop("index_error", None)
-                return {"report": public_report(existing), "message": "Previously uploaded report was re-indexed successfully."}
-            except Exception as exc:
-                db.reports.update_one({"report_id": existing["report_id"]}, {"$set": {"index_status": "failed", "index_error": str(exc)[:1800]}})
-                existing["index_status"] = "failed"
-                existing["index_error"] = str(exc)[:1800]
-                return {"report": public_report(existing), "message": "Duplicate report found; re-indexing failed. Inspect index_error."}
-        return {"report": public_report(existing), "message": "Duplicate report record exists, but its local file is missing."}
 
-    upload_id = uuid.uuid4().hex
-    destination_dir = settings.upload_dir / patient_id / upload_id
-    destination_dir.mkdir(parents=True, exist_ok=True)
-    # Keep the original, sanitized basename so RAG citations remain readable.
-    destination = destination_dir / filename
-    destination.write_bytes(content)
-
-    record = {
-        "report_id": uuid.uuid4().hex,
-        "patient_id": patient_id,
-        "original_filename": filename,
-        "local_path": str(destination),
-        "sha256": digest,
-        "page_count": page_count,
-        "byte_size": len(content),
-        "created_at": now_utc(),
-        "index_status": "indexing",
-        "synthetic": patient.get("synthetic", False),
-    }
-    db.reports.insert_one(record)
-
-    try:
-        result = index_report(destination, patient_id)
-        db.reports.update_one({"report_id": record["report_id"]}, {"$set": {"index_status": "indexed", "indexed_at": now_utc(), "index_output_tail": result.get("output", "")[-2500:]}})
-        record["index_status"] = "indexed"
-        record["indexed_at"] = now_utc()
-        record["index_output_tail"] = result.get("output", "")[-2500:]
-    except Exception as exc:
-        db.reports.update_one({"report_id": record["report_id"]}, {"$set": {"index_status": "failed", "index_error": str(exc)[:1800]}})
-        record["index_status"] = "failed"
-        record["index_error"] = str(exc)[:1800]
-    return {"report": public_report(record), "message": "Report stored locally. Check index_status before relying on retrieval."}
+def report_response(patient_id, report_id, user, disposition):
+    record = find_report(patient_id, report_id, user)
+    return FileResponse(str(report_path(record)), media_type="application/pdf",
+        filename=record.get("original_filename", "report.pdf"), content_disposition_type=disposition,
+        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+                 "Content-Security-Policy": "sandbox"})
 
 
 @app.get("/api/v1/patients/{patient_id}/reports/{report_id}/download")
 def download_report(patient_id: str, report_id: str, user: dict = Depends(get_current_user)):
-    get_patient_or_404(patient_id, user)
-    record = db.reports.find_one({"patient_id": patient_id, "report_id": report_id})
-    if not record:
-        raise HTTPException(status_code=404, detail="Report not found")
-    path = Path(record.get("local_path", ""))
-    try:
-        resolved = path.resolve()
-        allowed_root = settings.upload_dir.resolve()
-        if not resolved.is_relative_to(allowed_root) or not resolved.is_file():
-            raise HTTPException(status_code=404, detail="Report file is unavailable")
-    except OSError as exc:
-        raise HTTPException(status_code=404, detail="Report file is unavailable") from exc
-    return FileResponse(str(resolved), media_type="application/pdf", filename=record.get("original_filename", "report.pdf"))
+    return report_response(patient_id, report_id, user, "attachment")
+
+
+@app.get("/api/v1/patients/{patient_id}/reports/{report_id}/view")
+def view_report(patient_id: str, report_id: str, user: dict = Depends(get_current_user)):
+    return report_response(patient_id, report_id, user, "inline")
 
 
 @app.get("/api/v1/patients/{patient_id}/alerts")
