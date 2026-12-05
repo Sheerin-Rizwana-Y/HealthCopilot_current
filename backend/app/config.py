@@ -97,9 +97,11 @@ class Settings:
     call_retry_seconds = max(60, _int("CALL_RETRY_SECONDS", 900))
     max_sms_attempts = max(1, _int("MAX_SMS_ATTEMPTS", 5))
     max_call_attempts = max(1, _int("MAX_CALL_ATTEMPTS", 3))
-    upload_dir = PROJECT_ROOT / "data" / "uploads"
+    upload_dir = Path(os.getenv("REPORT_UPLOAD_DIR", str(PROJECT_ROOT / "data" / "uploads"))).resolve()
+    report_worker_poll_seconds = max(1, _int("REPORT_WORKER_POLL_SECONDS", 2))
     rag_src_dir = PROJECT_ROOT / "rag-llm" / "src"
-    rag_patient_dir = PROJECT_ROOT / "rag-llm" / "knowledge_base" / "patients"
+    rag_root = Path(os.getenv("LIFORA_RAG_ROOT", str(PROJECT_ROOT / "rag-llm"))).resolve()
+    rag_patient_dir = rag_root / "knowledge_base" / "patients"
 
 
 settings = Settings()

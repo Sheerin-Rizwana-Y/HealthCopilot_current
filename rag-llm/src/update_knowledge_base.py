@@ -1,7 +1,8 @@
 """Staged synthetic PDF -> patient FAISS index updater.
 
 Stages the complete rebuild, verifies it, and uses backups for recoverable
-publication failures. Not safe for concurrent readers or machine power loss.
+publication failures. Shared patient locks serialize readers/writers; machine
+power-loss-safe publication remains pending.
 Only synthetic demo_patient PDFs in rag-llm/sample_reports are accepted.
 """
 
@@ -18,11 +19,12 @@ from pathlib import Path
 
 import faiss
 import pymupdf
+from pipeline_lock import RAG_ROOT, locked_patient
 
 
 ROOT = Path(__file__).resolve().parents[2]
-RAG = ROOT / "rag-llm"
-SRC = RAG / "src"
+RAG = RAG_ROOT
+SRC = ROOT / "rag-llm" / "src"
 SAMPLES = RAG / "sample_reports"
 PATIENT_ID = "demo_patient"
 MARKER = "SYNTHETIC MEDICAL REPORT - TEST ONLY"
@@ -98,6 +100,7 @@ def run_script(filename: str, stage_root: Path, *args: str) -> None:
     subprocess.run(
         [sys.executable, str(SRC / filename), *args],
         cwd=stage_root,
+        env={**os.environ, "LIFORA_RAG_ROOT": str(stage_root / "rag-llm")},
         check=True,
     )
 
@@ -144,6 +147,7 @@ def publish_with_rollback(
         raise
 
 
+@locked_patient
 def update(pdf_arg: str, patient_id: str, force: bool, simulate_failure: bool) -> None:
     pdf_path, digest = validate_pdf(pdf_arg, patient_id)
     patient_dir = RAG / "knowledge_base" / "patients" / patient_id
@@ -151,7 +155,7 @@ def update(pdf_arg: str, patient_id: str, force: bool, simulate_failure: bool) -
     index_dir = RAG / "embeddings" / "patients" / patient_id
     previous_ids = read_existing_ids(extracted_dir)
 
-    if digest in previous_ids and not force:
+    if digest in previous_ids and not force and not (index_dir / ".publication-pending").exists():
         try:
             chunks, dim = check_index(index_dir, previous_ids)
         except (FileNotFoundError, KeyError, ValueError, RuntimeError, OSError):
@@ -193,12 +197,14 @@ def update(pdf_arg: str, patient_id: str, force: bool, simulate_failure: bool) -
             (stage_index / "index.faiss", index_dir / "index.faiss"),
             (stage_index / "metadata.json", index_dir / "metadata.json"),
         ]
+        pending = index_dir / ".publication-pending"
+        pending.write_text("incomplete", encoding="ascii")
         publish_with_rollback(staged_files, stage_root / "backups", simulate_failure)
 
     production_ids = read_existing_ids(extracted_dir)
     final_chunks, final_dim = check_index(index_dir, production_ids)
+    pending.unlink(missing_ok=True)
     print("\n--- KNOWLEDGE BASE UPDATE VERIFIED ---")
-    print("Patient:", patient_id)
     print("Total reports:", len(production_ids))
     print("FAISS vectors:", final_chunks)
     print("Vector dimensions:", final_dim)

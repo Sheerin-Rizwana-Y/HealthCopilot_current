@@ -30,3 +30,13 @@ export function formatDate(value) {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString();
 }
+
+export async function reportBlob(path, token) {
+  const response = await fetch(`${API_BASE}${path}`, {
+    headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
+  });
+  if (!response.ok) {
+    throw new Error(`Report could not be opened (${response.status}). Check your access or try again.`);
+  }
+  return response.blob();
+}

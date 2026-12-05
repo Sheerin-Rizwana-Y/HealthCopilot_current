@@ -1,0 +1,79 @@
+# Project progress ? 2026-12-05
+
+## Current verified state ? PR02 local implementation
+
+- Branch: `fix/report-upload`, created after owner approval. No commit, push, PR creation or merge. Roadmap remains **1/20 merged**; PR02 is implemented locally and awaiting owner review.
+- PR01: GitHub API confirmed PR #1 MERGED at 2026-12-05T05:35:11Z; merge `cbe967e4fa876447bd80c28e591965b4a4da3bf1`. Local main, cached origin/main and live remote main matched. GitHub CLI 2.106.1 is installed/authenticated. No fetch was needed for the read-only comparison.
+- All nine instruction/reference files read, including all 22 master-requirement sections; both UI PDF pages rendered and inspected.
+- Approved metadata-only inspection outside the sandbox confirmed both trusted snapshot files exist and are tracked. Directory ACLs restrict sandbox access, causing apparent Git deletions. No files/permissions were restored, deleted or changed.
+- Existing owner changes to `docs/PR01_REGISTRATION.md` and the reference pack are preserved. New instruction files remain untracked; nothing staged. Patient artifact paths were inspected only during preflight; contents were never opened.
+
+## PR02 delivered locally
+
+- Patient-scoped upload/list/status/view/download/retry APIs, including authorized patient/family access and technician denial.
+- Persisted MongoDB queue, dedicated worker, restart recovery, attempt/status timestamps, uploader/category metadata and safe failure responses.
+- Original PDF and extraction sidecar flushed to disk before queue acknowledgement; no repeated extraction or second PDF copy for new uploads. Unique patient/hash index handles concurrent duplicate requests.
+- Shared process locks across worker and RAG stages/readers, plus fail-closed incomplete-publication markers. Legacy staged updater preserves isolated staging. Full atomic generation publication remains PR03.
+- Report UI with processing refresh, authenticated PDF viewing/downloading, retry, mobile wrapping and object-URL cleanup on logout/patient change.
+- Additive migration and operational/rollback instructions: `docs/PR02_REPORT_UPLOAD.md`. Migration executed **only on disposable synthetic test databases**, never the application database.
+
+## Verification evidence
+
+Environment: project `.venv` Python 3.13.5; Node 22.20.0; npm 10.9.3; Git 2.50.0; Docker 28.4.0; cached MongoDB 7 image; filelock 4.2.0. No package/model/driver downloads or installations. Twilio/TensorFlow remain absent; no claims of classifier integration, clinical improvement or hardware validation.
+
+A dedicated container `lifora-pr02-test-api` used localhost port 27028 and tmpfs data/config storage, with no live-data mounts. Both task-created MongoDB containers were stopped after verification; no test service is intentionally left running. Tests generated PDFs and random `lifora_pr02_test_*` databases; fixtures dropped only their own databases. API tests did not run application startup/seed hooks. Browser tests used headless Chrome 158, local synthetic API and production frontend assets; external hostname resolution was blocked.
+
+From `backend`, the final full run used:
+
+```powershell
+$env:MONGO_URI='mongodb://127.0.0.1:27028'
+$env:MONGO_DB='lifora_pr02_unused'
+$env:LIFORA_TEST_MONGO_URI='mongodb://127.0.0.1:27028'
+$env:LIFORA_TEST_MODEL='1'
+$env:LIFORA_TEST_BROWSER='1'
+$env:LIFORA_TEST_CHROME='C:/Program Files/Google/Chrome/Application/chrome.exe'
+$env:HF_HUB_OFFLINE='1'
+$env:TRANSFORMERS_OFFLINE='1'
+$env:SEED_DEMO_DATA='false'
+& ..\.venv\Scripts\python.exe -B -m pytest tests -q -p no:cacheprovider --tb=short
+```
+
+Result: **59 passed, 0 skipped, 1 warning in 90.87 seconds**. The warning is the installed Starlette/httpx TestClient deprecation; no dependency change was made for it. Coverage includes all six roles, cross-patient denial, invalid/oversized/encrypted/scanned PDFs, duplicate concurrency, download before/after failure, missing/foreign file paths, sanitized errors, retry, migration idempotency/duplicate refusal, process locks, actual worker termination/restart and second-worker exclusion, real offline MiniLM/FAISS indexing, retrieval in a fresh process, interrupted publication and recovery. Browser coverage includes upload, view, byte-identical download, retry, 390px viewport and logout cleanup.
+
+Additional RAG regression command from the project root, with `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`: `& .\.venv\Scripts\python.exe -B rag-llm/src/test_phase3_security.py` ? **17 passed** (1.680 seconds of test execution). This includes the existing cross-patient/source checks and rollback test, plus a real staged ingestion/chunking isolation test. The staging fix was verified after the 59-test full run; no API/UI code changed afterward.
+
+From `frontend`: `node --test tests/registrationValidation.test.js` ? **5 passed**. `npm run build` ? **passed**, 288 modules transformed. Final frontend build contains the tested report UI. Python AST syntax checks passed; scoped `git diff --check` passed (only line-ending notices).
+
+Initial failures were investigated rather than counted as passes: root pytest collection hit the existing registration-test import-path issue (resolved by documented backend cwd); sandbox temp-directory/Node subprocess permissions required approved reruns; a shared-object fixture caused duplicate Mongo `_id` insertion (fixture corrected); simultaneous Windows directory resolution rejected an upload (resolved by creating/resolving stable parent directories); the browser's external-host blocking initially also blocked loopback (explicit loopback exception added). An initially stopped slow model run was superseded by completed offline tests. PDF parsing is serialized within each API process.
+
+## Remaining limits and next action
+
+- Owner review/approval before commit, push or PR creation; explicit separate approval before merge. PR/commit URL for PR02: none yet.
+- Application-database backup, duplicate review and migration still require approval. Until migrated, upload/retry return setup-required 503; existing list/view/download remain available.
+- One supervised worker on shared local storage; restart it after database failure or a hung model. No distributed queue or automatic service installation.
+- PR03: atomic generation publication and last-good-index availability. Incomplete publication currently blocks retrieval until successful retry. Filesystem/Mongo are not one transaction; ambiguous acknowledgement may leave orphan storage requiring approved reconciliation.
+- Text PDFs only; OCR and other formats are not implemented. Extraction still occurs during validation, so large text PDFs can take time; no performance SLA claimed.
+- Existing tracked patient artifacts and restricted trusted-snapshot ACLs remain unchanged. Cleanup and permission policy require separate owner decisions.
+- No live-data tests, Groq calls, broad portal redesign, clinical threshold changes, new classifier integration or ESP32 integration.
+- After PR02 review and eventual approved merge, plan PR03 separately; do not automatically implement the remaining roadmap.
+
+---
+
+## Original handoff snapshot (historical; superseded above)
+
+# Project progress — 2026-12-05
+Evidence: owner confirmation and pasted Codex read-only inspection, not a fresh local runtime test by this pack author.
+- PR01 merged #1, merge commit cbe967e; implementation commit 29db4ea. Local branch spelling fix/registratiion. main matched cached origin/main; no fetch performed. Prior patch reported 9 backend and 5 frontend unit tests passed; full runtime verification incomplete. Owner confirmed merge.
+- Roadmap: 1/20 merged; next PR02. No PR02 code implemented yet.
+- Frontend/backend integrated; ESP32 and sensors separately tested per owner, hardware integration pending. ML artifacts exist; backend inference disconnected/disabled per inspection. IEEE paper sections 1–4 and references previously reported complete; conclusion pending, current paper status not reverified.
+
+## Preflight blockers
+- gh unavailable on PATH in inspection; owner installing it. Verify gh --version, gh auth status (no token output), gh pr list --state merged. Fetch remote with approval and compare main/origin/main.
+- Trusted medical snapshot index.faiss and metadata.json reported deleted with access errors. Check existence, tracking and permissions without opening patient data. Do not restore/delete until owner decides.
+- Tracked patient artifacts despite ignore rules: identify paths only, keep repository private if sensitive, plan approved cleanup and credential response; ignore rules do not remove history.
+- Python 3.13.5, Node 22.20.0, npm 10.9.3, Git 2.50.0 reported. .venv core packages present, Twilio and TensorFlow missing; global Python unsuitable. Verify compatibility and manifests before installs. Docker engine access denied; not required unless justified.
+- MongoDB availability, model cache, runtime compatibility and builds not verified. Use synthetic isolated database.
+- PR01 docs reportedly stale; correct when safe. Confirm existing docs before extracting this pack.
+
+## Next task
+After preflight, plan PR02 per roadmap and obtain approval. Record branch, issue/PR URL, commit, test commands/results, migration impact, unresolved issues, merge evidence and next task here after each task. Do not count setup documentation as a completed feature PR.

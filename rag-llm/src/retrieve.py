@@ -1,3 +1,4 @@
+from pipeline_lock import RAG_ROOT, locked_patient
 
 import argparse
 import json
@@ -8,9 +9,10 @@ import faiss
 import numpy as np
 from sentence_transformers import SentenceTransformer
 
-BASE = Path(__file__).resolve().parents[1] / "embeddings" / "patients"
+BASE = RAG_ROOT / "embeddings" / "patients"
 
 
+@locked_patient
 def retrieve(patient_id, query, top_k=3):
     # Restrict patient identifiers to safe directory names.
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", patient_id):
@@ -23,6 +25,8 @@ def retrieve(patient_id, query, top_k=3):
         raise ValueError("top_k must be positive")
 
     folder = BASE / patient_id
+    if (folder / ".publication-pending").exists():
+        raise ValueError("Patient index publication is incomplete; retry processing before retrieval")
     index_path = folder / "index.faiss"
     metadata_path = folder / "metadata.json"
 
@@ -49,7 +53,7 @@ def retrieve(patient_id, query, top_k=3):
     print("Loading embedding model...")
 
     model = SentenceTransformer(
-        metadata["model_name"]
+        metadata["model_name"], local_files_only=True
     )
 
     query_vector = model.encode(

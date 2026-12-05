@@ -5,6 +5,7 @@ import { api, formatDate } from './api.js';
 import AuthGate from './AuthGate.jsx';
 import AdminUsers from './AdminUsers.jsx';
 import AccountSecurity from './AccountSecurity.jsx';
+import ReportsPanel from './ReportsPanel.jsx';
 
 const TABS = [
   ['overview', 'Overview'],
@@ -45,7 +46,6 @@ export default function App() {
   const [dashboard, setDashboard] = useState(null);
   const [vitals, setVitals] = useState([]);
   const [symptoms, setSymptoms] = useState([]);
-  const [reports, setReports] = useState([]);
   const [history, setHistory] = useState([]);
   const [medications, setMedications] = useState([]);
   const [alerts, setAlerts] = useState([]);
@@ -56,7 +56,6 @@ export default function App() {
   const [symptomForm, setSymptomForm] = useState({ name: '', severity: 'mild', onset_at: new Date().toISOString().slice(0, 16), notes: '' });
   const [historyForm, setHistoryForm] = useState({ category: 'condition', name: '', details: '', reported_on: new Date().toISOString().slice(0, 10) });
   const [medicationForm, setMedicationForm] = useState({ name: '', dosage_text: 'Not recorded', schedule_text: 'Not recorded', notes: '' });
-  const [selectedFile, setSelectedFile] = useState(null);
   const [emergencyData, setEmergencyData] = useState(null);
   const [emergencyEvents, setEmergencyEvents] = useState([]);
   const [emergencyContacts, setEmergencyContacts] = useState([]);
@@ -80,12 +79,12 @@ export default function App() {
     setError('');
     const paths = [
       `/patients/${id}/dashboard`, `/patients/${id}/vitals?limit=30`, `/patients/${id}/symptoms`,
-      `/patients/${id}/reports`, `/patients/${id}/history`, `/patients/${id}/medications`, `/patients/${id}/alerts`,
+      `/patients/${id}/history`, `/patients/${id}/medications`, `/patients/${id}/alerts`,
     ];
-    const [dash, vitalRows, symptomRows, reportRows, historyRows, medRows, alertRows] = await Promise.all(
+    const [dash, vitalRows, symptomRows, historyRows, medRows, alertRows] = await Promise.all(
       paths.map((path) => api(path, { token: authToken })),
     );
-    setDashboard(dash); setVitals(vitalRows); setSymptoms(symptomRows); setReports(reportRows);
+    setDashboard(dash); setVitals(vitalRows); setSymptoms(symptomRows);
     setHistory(historyRows); setMedications(medRows); setAlerts(alertRows);
   }, [patientId, token]);
 
@@ -235,13 +234,6 @@ export default function App() {
   async function submitMedication(event) {
     event.preventDefault();
     await action(async () => { await api(`/patients/${patientId}/medications`, { token, method: 'POST', body: medicationForm }); setMedicationForm({ name: '', dosage_text: 'Not recorded', schedule_text: 'Not recorded', notes: '' }); }, 'Medication record saved. This does not verify a prescription.');
-  }
-
-  async function submitReport(event) {
-    event.preventDefault();
-    if (!selectedFile) { setError('Choose a PDF first.'); return; }
-    const form = new FormData(); form.append('file', selectedFile);
-    await action(async () => { const result = await api(`/patients/${patientId}/reports`, { token, method: 'POST', body: form }); setSelectedFile(null); if (result.report?.index_status === 'failed') setNotice(`Report stored but indexing failed: ${result.report.index_error || 'check backend logs'}`); else setNotice(result.message || 'Report uploaded and indexed.'); }, null);
   }
 
   async function submitExplanation(event) {
@@ -418,7 +410,7 @@ export default function App() {
 
         {tab === 'symptoms' && <section className="page-grid"><div className="panel"><div className="panel-heading"><div><p className="eyebrow">CAREGIVER OBSERVATION</p><h3>Record a symptom</h3></div></div><form className="stack" onSubmit={submitSymptom}><label>Symptom<input value={symptomForm.name} onChange={(e) => setSymptomForm({ ...symptomForm, name: e.target.value })} required maxLength={100} placeholder="e.g. dizziness" /></label><label>Severity<select value={symptomForm.severity} onChange={(e) => setSymptomForm({ ...symptomForm, severity: e.target.value })}><option value="mild">Mild</option><option value="moderate">Moderate</option><option value="severe">Severe</option></select></label><label>Onset date and time<input type="datetime-local" value={symptomForm.onset_at} onChange={(e) => setSymptomForm({ ...symptomForm, onset_at: e.target.value })} required /></label><label>Notes<textarea rows="3" value={symptomForm.notes} onChange={(e) => setSymptomForm({ ...symptomForm, notes: e.target.value })} maxLength={500} placeholder="Optional context, not a diagnosis" /></label><button className="primary" disabled={busy}>Save symptom <span>→</span></button></form><p className="micro-note">Every entry is marked caregiver-reported and unverified.</p></div><div className="panel"><div className="panel-heading"><div><p className="eyebrow">RECENT RECORDS</p><h3>Symptom timeline <span className="count-bubble">{symptoms.length}</span></h3></div></div>{symptoms.length === 0 ? <Empty title="No symptoms recorded" detail="Add a caregiver observation to start the timeline." /> : <div className="timeline-list">{symptoms.map((item) => <article className="timeline-item" key={item.id}><span className={`timeline-dot ${item.severity}`} /><div><div className="timeline-title"><strong>{item.name}</strong><span className={`severity-pill ${item.severity}`}>{item.severity}</span></div><p>{item.notes || 'No additional notes.'}</p><small>{formatDate(item.onset_at)} · {item.verification_status || 'unverified'}</small></div></article>)}</div>}</div></section>}
 
-        {tab === 'reports' && <section className="page-grid"><div className="panel"><div className="panel-heading"><div><p className="eyebrow">DOCUMENT INGESTION</p><h3>Upload medical report</h3></div><span className="panel-icon">↥</span></div><p className="panel-description">Text-based PDFs only. The backend stores files locally and runs the existing ingestion → chunking → FAISS indexing pipeline.</p><form className="stack" onSubmit={submitReport}><label className="file-drop"><input type="file" accept="application/pdf,.pdf" onChange={(e) => setSelectedFile(e.target.files?.[0] || null)} required /><span className="file-symbol">↥</span><strong>{selectedFile ? selectedFile.name : 'Choose a PDF file'}</strong><small>{selectedFile ? `${(selectedFile.size / 1024 / 1024).toFixed(2)} MB selected` : 'Maximum size configured by the backend · selectable text required'}</small></label><button className="primary" disabled={busy || !selectedFile}>Upload and index <span>→</span></button></form><div className="notice-card"><Icon>ⓘ</Icon><p><strong>Synthetic-only mode is on by default.</strong> To test, upload the existing synthetic sample reports. Real reports are blocked unless you explicitly enable local real-report uploads after a privacy and security review.</p></div></div><div className="panel"><div className="panel-heading"><div><p className="eyebrow">PATIENT KNOWLEDGE BASE</p><h3>Uploaded reports <span className="count-bubble">{reports.length}</span></h3></div></div>{reports.length === 0 ? <Empty title="No uploaded reports yet" detail="Upload a synthetic test PDF to exercise ingestion and indexing." /> : <div className="report-list">{reports.map((report) => <article className="report-row" key={report.report_id || report.id}><div className="pdf-icon">PDF</div><div className="report-copy"><strong>{report.original_filename}</strong><p>{report.page_count || '?'} pages · {formatDate(report.created_at)}</p><small>Index status: <b className={report.index_status === 'indexed' ? 'text-success' : report.index_status === 'failed' ? 'text-danger' : ''}>{report.index_status}</b></small>{report.index_error && <small className="text-danger">{report.index_error}</small>}</div><span className={`status-badge ${report.index_status}`}>{report.index_status}</span></article>)}</div>}</div></section>}
+        {tab === 'reports' && <ReportsPanel key={`${patientId}:${token}`} patientId={patientId} token={token} user={user} />}
 
         {tab === 'history' && <section className="page-grid"><div className="panel"><div className="panel-heading"><div><p className="eyebrow">STRUCTURED PATIENT CONTEXT</p><h3>Add history entry</h3></div></div><form className="stack" onSubmit={submitHistory}><label>Category<select value={historyForm.category} onChange={(e) => setHistoryForm({ ...historyForm, category: e.target.value })}><option value="condition">Condition (reported)</option><option value="diagnosis">Diagnosis (reported)</option><option value="medication">Medication</option><option value="allergy">Allergy</option><option value="other">Other</option></select></label><label>Name<input value={historyForm.name} onChange={(e) => setHistoryForm({ ...historyForm, name: e.target.value })} required maxLength={120} /></label><label>Reported on<input type="date" value={historyForm.reported_on} onChange={(e) => setHistoryForm({ ...historyForm, reported_on: e.target.value })} required /></label><label>Details<textarea rows="3" value={historyForm.details} onChange={(e) => setHistoryForm({ ...historyForm, details: e.target.value })} maxLength={500} /></label><button className="primary" disabled={busy}>Save history <span>→</span></button></form></div><div className="panel"><div className="panel-heading"><div><p className="eyebrow">UNVERIFIED ENTRIES</p><h3>Medical history <span className="count-bubble">{history.length}</span></h3></div></div>{history.length === 0 ? <Empty title="No history entries" detail="Caregiver-entered history is kept separate from report evidence." /> : <div className="history-list">{history.map((item) => <article className="history-item" key={item.id}><div className="history-symbol">{item.category === 'medication' ? '＋' : item.category === 'allergy' ? '◇' : '○'}</div><div className="history-copy"><strong>{item.name}</strong><span>{item.category} · {item.verification_status || 'unverified'}</span><p>{item.details || 'No details recorded.'}</p><small>Reported on {String(item.reported_on || '').slice(0, 10)}</small></div></article>)}</div>}</div><div className="panel medication-panel"><div className="panel-heading"><div><p className="eyebrow">MEDICINE-BOX WORKFLOW</p><h3>Add medication record</h3></div></div><form className="form-grid" onSubmit={submitMedication}><label>Name<input value={medicationForm.name} onChange={(e) => setMedicationForm({ ...medicationForm, name: e.target.value })} required /></label><label>Dosage text<input value={medicationForm.dosage_text} onChange={(e) => setMedicationForm({ ...medicationForm, dosage_text: e.target.value })} /></label><label>Schedule text<input value={medicationForm.schedule_text} onChange={(e) => setMedicationForm({ ...medicationForm, schedule_text: e.target.value })} /></label><label>Notes<input value={medicationForm.notes} onChange={(e) => setMedicationForm({ ...medicationForm, notes: e.target.value })} /></label><button className="primary" disabled={busy}>Save medication <span>→</span></button></form><p className="micro-note">The app records caregiver entries and sensor events; it does not prescribe doses or infer that a box opening means a dose was taken.</p><div className="medication-list">{medications.map((med) => <article className="medication-row" key={med.id}><div><strong>{med.name}</strong><p>{med.dosage_text} · {med.schedule_text}</p><small>{med.verification_status || 'unverified'}</small></div><div className="medication-actions"><button className="secondary small-button" onClick={() => recordMedicationEvent(med.id, 'box_opened')}>Box opened</button><button className="secondary small-button" onClick={() => recordMedicationEvent(med.id, 'dose_marked_taken')}>Mark taken</button></div></article>)}</div></div></section>}
 
