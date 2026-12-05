@@ -18,3 +18,10 @@ Set `LIFORA_TEST_MODEL=1`, `HF_HUB_OFFLINE=1`, and `TRANSFORMERS_OFFLINE=1` for 
 Start an approved disposable MongoDB 7 container using tmpfs storage and a loopback-only port, then stop it after testing. Never mount the application's data directories. A clean test failure must be fixed or reported, not hidden with a skip or synthetic claim of model integration.
 
 RAG regression verification: `& .\.venv\Scripts\python.exe -B rag-llm/src/test_phase3_security.py` from project root, with offline model environment flags ? 17 passed. Tests isolate lock files and staged outputs in temporary directories.
+
+
+## PR04 isolated profile verification
+
+See [PR04_USER_PROFILES.md](PR04_USER_PROFILES.md) for exact environment/commands and final results. Use the original project-root .venv by absolute path in the isolated worktree. `test_profiles.py` uses real authentication and randomly named `lifora_pr04_test_*` Mongo databases; no application startup or seed hooks. Tests require explicit LIFORA_TEST_MONGO_URI. `test_profiles_browser.py` uses installed Chrome and production frontend assets with real synthetic logins; LIFORA_TEST_BROWSER=1 and LIFORA_TEST_CHROME opt in. LIFORA_TEST_SCREENSHOTS selects a synthetic screenshot destination.
+
+Full run: 84 passed, no skips. Final affected-scope run: 34 passed, no skips. Frontend `node --test frontend/tests/*.test.js`: 9 passed; build passed. One installed Starlette/httpx deprecation warning remains. API/browser tests verify password session revocation, six-role self-service updates, phone/DOB validation, protected fields, relationship isolation and technician lifecycle. No new dependency is required.

@@ -38,6 +38,7 @@ from .schemas import (
     SymptomCreate,
     VitalCreate,
 )
+from .profiles import router as profile_router
 from .serialization import serialize_document
 from .services.alerts import build_rule_alerts
 from .services.account_invitations import create_invitation, rotate_invitation, token_digest
@@ -86,6 +87,8 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "X-Device-Token"],
 )
 
+
+app.include_router(profile_router)
 
 def now_utc() -> datetime:
     return datetime.now(timezone.utc)
@@ -181,7 +184,7 @@ def login(payload: LoginRequest):
     })
     if not user or not verify_password(payload.password, user.get("password_hash", "")):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect email/username or password")
-    token = create_access_token(user["username"])
+    token = create_access_token(user["username"], user.get("token_version", 0))
     return {
         "access_token": token,
         "token_type": "bearer",
@@ -228,6 +231,7 @@ def register_patient(payload: PatientRegisterRequest):
         "email": email,
         "full_name": payload.full_name,
         "password_hash": hash_password(payload.password),
+        "phone_encrypted": patient_phone_encrypted,
         "role": "patient",
         "patient_ids": [patient_id],
         "is_active": True,
@@ -325,14 +329,20 @@ def accept_invitation(payload: InvitationAcceptRequest):
     patient_ids = invitation.get("patient_ids", [])
     if patient_ids:
         existing_patient_ids = {row["patient_id"] for row in db.patients.find({"patient_id": {"$in": patient_ids}}, {"patient_id": 1})}
-        patient_ids = [patient_id for patient_id in patient_ids if patient_id in existing_patient_ids]
+        if set(patient_ids) - existing_patient_ids:
+            raise HTTPException(status_code=409, detail="Invitation contains unavailable patient associations. Ask an Admin for a new invitation.")
 
+    try:
+        encrypted_phone = encrypt_phone(payload.phone)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail="Contact encryption is unavailable") from exc
     now = now_utc()
     user_record = {
         "username": email,
         "email": email,
         "full_name": invitation.get("full_name", ""),
         "password_hash": hash_password(payload.password),
+        "phone_encrypted": encrypted_phone,
         "role": invitation["role"],
         "patient_ids": patient_ids,
         "is_active": True,
@@ -362,11 +372,14 @@ def accept_invitation(payload: InvitationAcceptRequest):
 def change_own_password(payload: ChangePasswordRequest, user: dict = Depends(get_current_user)):
     if not verify_password(payload.current_password, user.get("password_hash", "")):
         raise HTTPException(status_code=400, detail="Current password is incorrect")
-    db.users.update_one(
-        {"username": user["username"]},
-        {"$set": {"password_hash": hash_password(payload.new_password), "password_changed_at": now_utc(), "updated_at": now_utc()}},
+    result = db.users.update_one(
+        {"username": user["username"], "password_hash": user["password_hash"], "is_active": True},
+        {"$set": {"password_hash": hash_password(payload.new_password), "password_changed_at": now_utc(), "updated_at": now_utc()}, "$inc": {"token_version": 1}},
     )
-    return {"status": "updated", "message": "Your password has been changed."}
+    if not result.modified_count:
+        raise HTTPException(status_code=409, detail="Account changed. Please sign in again.")
+    audit_admin_action(user, "change_own_password", user["username"])
+    return {"status": "updated", "reauthenticate": True, "message": "Password changed. Sign in again on all devices."}
 
 
 @app.get("/api/v1/admin/users")
@@ -401,6 +414,8 @@ def admin_assign_existing_contact(contact_id: str, user: dict = Depends(get_curr
         raise HTTPException(status_code=404, detail="The linked email does not have an active Lifora account")
     if target.get("role") != contact.get("role"):
         raise HTTPException(status_code=409, detail=f"The existing account role is {target.get('role')}; change the role to {contact.get('role')} before assigning it")
+    if not db.patients.find_one({"patient_id": contact["patient_id"]}, {"_id": 1}):
+        raise HTTPException(status_code=409, detail="Patient association is no longer available")
     db.users.update_one({"username": target["username"]}, {"$addToSet": {"patient_ids": contact["patient_id"]}, "$set": {"updated_at": now_utc()}})
     db.patient_contacts.update_one(
         {"contact_id": contact_id},
@@ -466,7 +481,14 @@ def admin_update_user(username: str, payload: AdminUserUpdateRequest, user: dict
     changes["updated_at"] = now_utc()
     if "is_active" in changes:
         changes["approval_status"] = "active" if changes["is_active"] else "deactivated"
-    db.users.update_one({"username": username}, {"$set": changes})
+    resulting_patients = changes.get("patient_ids", target.get("patient_ids", []))
+    if changes.get("role", target.get("role")) == "technician" and resulting_patients:
+        if target.get("role") != "technician" or set(resulting_patients) - set(target.get("patient_ids", [])):
+            raise HTTPException(status_code=422, detail="Technicians cannot receive patient assignments")
+    update = {"$set": changes}
+    if any(changes.get(key, target.get(key)) != target.get(key) for key in ("role", "is_active", "patient_ids")):
+        update["$inc"] = {"token_version": 1}
+    db.users.update_one({"username": username}, update)
     audit_admin_action(user, "update_user", username, {key: value for key, value in changes.items() if key != "updated_at"})
     updated = db.users.find_one({"username": username}, {"password_hash": 0})
     return public_user(updated)
@@ -474,6 +496,8 @@ def admin_update_user(username: str, payload: AdminUserUpdateRequest, user: dict
 
 @app.get("/api/v1/patients")
 def list_patients(user: dict = Depends(get_current_user)):
+    if user.get("role") == "technician":
+        return []
     query = {} if user.get("role") == "admin" else {"patient_id": {"$in": user.get("patient_ids", [])}}
     return [serialize_document(x) for x in db.patients.find(query).sort("created_at", DESCENDING)]
 
@@ -651,7 +675,7 @@ def get_emergency_contacts(patient_id: str, user: dict = Depends(get_current_use
 
 @app.put("/api/v1/patients/{patient_id}/emergency-contacts")
 def update_emergency_contacts(patient_id: str, payload: EmergencyContactsUpdate, user: dict = Depends(get_current_user)):
-    require_roles(user, "patient", "caregiver", "admin")
+    require_roles(user, "patient", "admin")
     get_patient_or_404(patient_id, user)
     try:
         prepared = []

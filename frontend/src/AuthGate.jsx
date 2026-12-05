@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { api } from './api.js';
-import { validateRegistration } from './registrationValidation.js';
+import { validPhone, validateRegistration } from './registrationValidation.js';
 
 const CONTACT_ROLES = [
   { role: 'caregiver', label: 'Caregiver' },
@@ -12,7 +12,7 @@ const emptyContacts = () => CONTACT_ROLES.map((item) => ({
   role: item.role, full_name: '', email: '', phone: '', relationship: '',
 }));
 
-export default function AuthGate({ onLogin, onAuthenticated, busy, error }) {
+export default function AuthGate({ onLogin, onAuthenticated, busy, error, notice }) {
   const inviteToken = useMemo(() => new URLSearchParams(window.location.search).get('invite') || '', []);
   const [mode, setMode] = useState(inviteToken ? 'accept' : 'login');
   const [loginEmail, setLoginEmail] = useState('');
@@ -23,6 +23,7 @@ export default function AuthGate({ onLogin, onAuthenticated, busy, error }) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [contacts, setContacts] = useState(emptyContacts);
+  const [acceptPhone, setAcceptPhone] = useState('');
   const [acceptPassword, setAcceptPassword] = useState('');
   const [acceptConfirm, setAcceptConfirm] = useState('');
   const [formBusy, setFormBusy] = useState(false);
@@ -70,6 +71,7 @@ export default function AuthGate({ onLogin, onAuthenticated, busy, error }) {
   async function submitInvitation(event) {
     event.preventDefault();
     setFormError('');
+    if (!validPhone(acceptPhone)) { setFormError('Enter your phone number with country code.'); return; }
     if (acceptPassword !== acceptConfirm) {
       setFormError('The passwords do not match.');
       return;
@@ -78,7 +80,7 @@ export default function AuthGate({ onLogin, onAuthenticated, busy, error }) {
     try {
       const result = await api('/auth/invitations/accept', {
         method: 'POST',
-        body: { token: inviteToken, password: acceptPassword },
+        body: { token: inviteToken, password: acceptPassword, phone: acceptPhone },
       });
       window.history.replaceState({}, document.title, window.location.pathname);
       onAuthenticated(result);
@@ -98,6 +100,7 @@ export default function AuthGate({ onLogin, onAuthenticated, busy, error }) {
           <h1>Activate your account</h1>
           <p className="muted">Set your own password to accept the Lifora invitation. This invitation link can be used only once.</p>
           <form className="stack" onSubmit={submitInvitation}>
+            <label>Phone number (with country code)<input type="tel" autoComplete="tel" value={acceptPhone} onChange={(event) => setAcceptPhone(event.target.value)} required maxLength={24} /></label>
             <label>Create password<input type="password" autoComplete="new-password" minLength={10} value={acceptPassword} onChange={(event) => setAcceptPassword(event.target.value)} required /></label>
             <label>Confirm password<input type="password" autoComplete="new-password" minLength={10} value={acceptConfirm} onChange={(event) => setAcceptConfirm(event.target.value)} required /></label>
             {formError && <p className="error-text">{formError}</p>}
@@ -147,7 +150,8 @@ export default function AuthGate({ onLogin, onAuthenticated, busy, error }) {
           <form className="stack" onSubmit={(event) => { event.preventDefault(); onLogin(loginEmail.trim(), loginPassword); }}>
             <label>Email address<input type="email" autoComplete="username" value={loginEmail} onChange={(event) => setLoginEmail(event.target.value)} required /></label>
             <label>Password<input autoComplete="current-password" type="password" value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} required /></label>
-            {error && <p className="error-text">{error}</p>}
+            {error && <p className="error-text" role="alert">{error}</p>}
+            {notice && <p className="inline-success" role="status">{notice}</p>}
             <button className="primary full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'} <span>→</span></button>
           </form>
           <div className="login-note">Use the Admin-provided credentials or your own patient / linked-contact account. Technicians and Admins are provisioned by an Admin.</div>

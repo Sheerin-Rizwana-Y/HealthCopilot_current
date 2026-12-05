@@ -4,7 +4,7 @@ import remarkGfm from 'remark-gfm';
 import { api, formatDate } from './api.js';
 import AuthGate from './AuthGate.jsx';
 import AdminUsers from './AdminUsers.jsx';
-import AccountSecurity from './AccountSecurity.jsx';
+import ProfilePage from './ProfilePage.jsx';
 import ReportsPanel from './ReportsPanel.jsx';
 
 const TABS = [
@@ -14,7 +14,7 @@ const TABS = [
   ['history', 'History & medicines'],
   ['emergency', 'Emergency response'],
   ['users', 'User management'],
-  ['security', 'Account security'],
+  ['security', 'Profile & settings'],
   ['system', 'System status'],
 ];
 
@@ -37,6 +37,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [loginNotice, setLoginNotice] = useState('');
   const [patients, setPatients] = useState([]);
   const [patientId, setPatientId] = useState('');
   const [tab, setTab] = useState('overview');
@@ -183,7 +184,7 @@ export default function App() {
   }, [token, patientId, refreshPatientData]);
 
   async function handleLogin(username, password) {
-    setLoginBusy(true); setLoginError('');
+    setLoginBusy(true); setLoginError(''); setLoginNotice('');
     try {
       const result = await api('/auth/login', { method: 'POST', body: { username, password } });
       localStorage.setItem('lifora_token', result.access_token);
@@ -193,6 +194,7 @@ export default function App() {
   }
 
   function signOut() {
+    setLoginNotice('');
     localStorage.removeItem('lifora_token'); setToken(''); setUser(null); setPatients([]); setPatientId('');
     setDashboard(null); setExplanation(null); setTab('overview'); setNotice(''); setError(''); setEmergencyData(null); setEmergencyEvents([]); setEmergencyContacts([]); setAudioEnabled(false);
   }
@@ -328,6 +330,7 @@ export default function App() {
     }}
     busy={loginBusy}
     error={loginError}
+    notice={loginNotice}
   />;
 
   const latest = dashboard?.latest_vitals;
@@ -395,10 +398,10 @@ export default function App() {
             <div className="panel"><div className="panel-heading"><div><p className="eyebrow">CONTACT CONFIGURATION</p><h3>Emergency contacts</h3></div></div>
               <p className="panel-description">Use E.164 format, including the plus sign and country code. Phone numbers are encrypted in MongoDB; configure the encryption key before saving. Twilio delivery is disabled by default.</p>
               {contactError && <div className="inline-error">{contactError}</div>}
-              <form className="stack" onSubmit={saveEmergencyContacts}>
+              {['patient', 'admin'].includes(user?.role) ? (              <form className="stack" onSubmit={saveEmergencyContacts}>
                 {contactForm.map((contact, index) => <div className="contact-editor" key={contact.contact_id || `contact-${index}`}><div className="contact-editor-title"><strong>{index === 0 ? 'Primary contact' : `Secondary contact ${index + 1}`}</strong><span>Priority {index + 1}</span></div><label>Name<input value={contact.name || ''} onChange={(e) => setContactForm((rows) => rows.map((row, i) => i === index ? { ...row, name: e.target.value } : row))} maxLength={100} placeholder="Caregiver name" /></label><label>Relationship<input value={contact.relationship || ''} onChange={(e) => setContactForm((rows) => rows.map((row, i) => i === index ? { ...row, relationship: e.target.value } : row))} maxLength={50} placeholder="e.g. family caregiver" /></label><label>Phone number<input type="tel" value={contact.phone || ''} onChange={(e) => setContactForm((rows) => rows.map((row, i) => i === index ? { ...row, phone: e.target.value } : row))} maxLength={16} placeholder="+countrycode and number" /></label></div>)}
                 <button className="primary" disabled={contactSaving || busy}>{contactSaving ? 'Saving contacts…' : 'Save encrypted contacts'} <span>→</span></button>
-              </form>
+              </form>) : <div><p>Emergency contacts are read-only for your role.</p>{emergencyContacts.map((contact) => <p key={contact.contact_id}>{contact.name} &middot; {contact.relationship} &middot; {contact.phone}</p>)}</div>}
               <p className="micro-note">Do not enter real numbers for a demo unless you have consent and intentionally configured a verified Twilio test workflow. Numbers are never written to application logs.</p>
             </div>
             <div className="panel"><div className="panel-heading"><div><p className="eyebrow">UNRESOLVED EVENTS</p><h3>Emergency queue <span className="count-bubble">{emergencyData?.active_events?.length || 0}</span></h3></div></div>
@@ -416,7 +419,7 @@ export default function App() {
 
         {tab === 'users' && user?.role === 'admin' && <AdminUsers token={token} patients={patients} />}
 
-        {tab === 'security' && <AccountSecurity token={token} />}
+        {tab === 'security' && <ProfilePage token={token} onUpdated={(profile) => setUser((current) => ({ ...current, full_name: profile.full_name }))} onPasswordChanged={(message) => { signOut(); setLoginError(''); setLoginNotice(message); }} />}
 
         {tab === 'system' && <section className="panel system-panel"><div className="panel-heading"><div><p className="eyebrow">CONFIGURATION / HEALTH CHECK</p><h3>Service status</h3></div><button className="secondary" onClick={loadSystemStatus}>Refresh status ↻</button></div>{!system ? <Empty title="Status not loaded" detail="The system status is fetched from the authenticated API." /> : <div className="system-grid"><div className="system-card"><h4>RAG + LLM</h4><p>Cloud LLM: <b>{system.rag.cloud_llm_enabled ? 'enabled' : 'disabled'}</b></p><p>Groq key configured: <b>{system.rag.groq_key_configured ? 'yes' : 'no'}</b></p><p>Trusted reference index: <b>{system.rag.trusted_reference_index_pointer_exists ? 'present' : 'not built'}</b></p><pre>{JSON.stringify(system.rag.scripts, null, 2)}</pre></div><div className="system-card"><h4>Database & privacy</h4><p>MongoDB: <b>{system.database}</b></p><p>Real PDF uploads: <b>{system.privacy.real_report_uploads_enabled ? 'enabled' : 'synthetic-only'}</b></p><p>Real data to cloud: <b>{system.privacy.real_data_to_cloud_llm_enabled ? 'enabled' : 'blocked'}</b></p><p className="micro-note">{system.privacy.note}</p></div><div className="system-card"><h4>ML integration</h4><pre>{JSON.stringify(system.ml, null, 2)}</pre></div><div className="system-card"><h4>Emergency monitoring</h4><pre>{JSON.stringify(system.emergency_monitoring, null, 2)}</pre></div></div>}</section>}
 

@@ -1,5 +1,5 @@
 const validEmail = (value) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value.trim());
-const validPhone = (value) => /^\+[1-9][0-9]{7,14}$/.test(value.trim().replace(/[ ()-]/g, ''));
+export const validPhone = (value) => /^\+[1-9][0-9]{7,14}$/.test(value.trim().replace(/[ ()-]/g, ''));
 
 export function validateRegistration({ fullName, email, phone, password, confirmPassword, linkedContacts }) {
   if (fullName.trim().length < 2) return 'Enter the patient’s full name.';
