@@ -1,0 +1,41 @@
+"""Central role policy. Future capabilities are documented, not executable grants."""
+ROLES = frozenset({"patient", "caregiver", "family_member", "doctor", "admin", "technician"})
+CARE = frozenset({"patient", "caregiver", "family_member", "doctor"})
+PERMISSIONS = {
+    "self": ROLES, "patients.list": ROLES, "medical.read": CARE,
+    "reports.read": CARE, "reports.write": CARE,
+    "vitals.write": frozenset({"caregiver", "doctor"}),
+    "symptoms.write": frozenset({"patient", "caregiver", "doctor"}),
+    "history.write": frozenset({"patient", "caregiver", "doctor"}),
+    "medications.write": frozenset({"patient", "family_member", "doctor"}),
+    "adherence.write": frozenset({"caregiver"}),
+    "contacts.write": frozenset({"patient"}),
+    "emergency.respond": CARE,
+    "emergency.acknowledge": frozenset({"caregiver", "family_member", "doctor"}),
+    "emergency.resolve": frozenset({"caregiver"}),
+    "alerts.acknowledge": frozenset({"caregiver", "doctor"}),
+    "admin": frozenset({"admin"}), "system": frozenset({"admin", "technician"}),
+}
+PUBLIC_ENDPOINTS = frozenset({"health_check", "login", "register_patient", "accept_invitation",
+    "ingest_device_reading", "device_alert_state"})  # Device routes retain their separate token gate.
+ENDPOINT_PERMISSIONS = {
+    **dict.fromkeys(["who_am_i", "change_own_password", "get_profile", "update_profile", "get_profile_links"], "self"),
+    **dict.fromkeys(["admin_list_users", "admin_list_invitations", "admin_list_patient_contact_requests",
+        "admin_assign_existing_contact", "admin_invite_user", "admin_rotate_invitation_link",
+        "admin_update_user", "create_patient", "admin_audit"], "admin"),
+    **dict.fromkeys(["get_patient", "dashboard_summary", "list_vitals", "get_emergency_status",
+        "list_emergency_events", "get_emergency_contacts", "list_symptoms", "list_history",
+        "list_alerts", "list_medications", "list_medication_events", "explain_patient_context"], "medical.read"),
+    **dict.fromkeys(["list_reports", "report_status", "download_report", "view_report"], "reports.read"),
+    **dict.fromkeys(["upload_report", "retry_report_processing"], "reports.write"),
+    "list_patients": "patients.list", "create_vital": "vitals.write",
+    "create_symptom": "symptoms.write", "create_history": "history.write",
+    "create_medication": "medications.write", "log_medication_event": "adherence.write",
+    "update_emergency_contacts": "contacts.write", "person_responds_to_emergency": "emergency.respond",
+    "caregiver_acknowledges_emergency": "emergency.acknowledge", "resolve_emergency": "emergency.resolve",
+    "acknowledge_alert": "alerts.acknowledge", "system_status": "system",
+}
+
+
+def can(role, permission):
+    return role in PERMISSIONS.get(permission, ())

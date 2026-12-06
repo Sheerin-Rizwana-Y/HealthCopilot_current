@@ -44,7 +44,7 @@ export default function AdminUsers({ token, patients }) {
     try {
       const result = await api('/admin/users/invite', {
         token, method: 'POST',
-        body: { full_name: fullName, email, role, patient_ids: role === 'technician' ? [] : patientIds },
+        body: { full_name: fullName, email, role, patient_ids: ['technician', 'admin'].includes(role) ? [] : patientIds },
       });
       setGeneratedLink(result.invitation_url || '');
       setNotice(result.email_sent ? `Invitation email sent to ${email}.` : `Invitation created for ${email}. Copy and share the secure link below.`);
@@ -104,10 +104,10 @@ export default function AdminUsers({ token, patients }) {
         <h4>Invite or provision an account</h4>
         <label>Full name<input value={fullName} onChange={(event) => setFullName(event.target.value)} required maxLength={120} /></label>
         <label>Email address<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={254} /></label>
-        <label>Role<select value={role} onChange={(event) => { setRole(event.target.value); if (event.target.value === 'technician') setPatientIds([]); }}>
+        <label>Role<select value={role} onChange={(event) => { setRole(event.target.value); if (['technician', 'admin'].includes(event.target.value)) setPatientIds([]); }}>
           {INVITABLE_ROLES.map((item) => <option key={item} value={item}>{item.replaceAll('_', ' ')}</option>)}
         </select></label>
-        <label>Patient access <span className="muted-inline">(optional)</span><select multiple value={patientIds} disabled={role === 'technician'} onChange={(event) => setPatientIds(Array.from(event.target.selectedOptions, (option) => option.value))}>
+        <label>Patient access <span className="muted-inline">(optional)</span><select multiple value={patientIds} disabled={['technician', 'admin'].includes(role)} onChange={(event) => setPatientIds(Array.from(event.target.selectedOptions, (option) => option.value))}>
           {patients.map((patient) => <option key={patient.patient_id} value={patient.patient_id}>{patient.display_name} · {patient.patient_id}</option>)}
         </select></label>
         <button className="primary" disabled={busy}>Create invitation</button>
@@ -123,13 +123,13 @@ export default function AdminUsers({ token, patients }) {
           return <article className="admin-user-row" key={item.username}>
             <div className="admin-user-heading"><div><strong>{item.full_name || item.email || item.username}</strong><span>{item.email || item.username}</span></div><span className={`account-state ${item.is_active ? 'active' : 'inactive'}`}>{item.is_active ? 'Active' : 'Deactivated'}</span></div>
             <div className="admin-user-fields">
-              <label>Role<select value={draft.role} onChange={(event) => updateDraft(item.username, 'role', event.target.value)}>
-                {['patient', ...INVITABLE_ROLES].map((value) => <option key={value} value={value}>{value.replaceAll('_', ' ')}</option>)}
+              <label>Role<select disabled={['patient', 'admin'].includes(item.role)} value={draft.role} onChange={(event) => updateDraft(item.username, 'role', event.target.value)}>
+                {(item.role === 'patient' ? ['patient'] : INVITABLE_ROLES).map((value) => <option key={value} value={value}>{value.replaceAll('_', ' ')}</option>)}
               </select></label>
-              <label>Patient assignments<select multiple disabled={draft.role === 'technician'} value={draft.patient_ids} onChange={(event) => updateDraft(item.username, 'patient_ids', Array.from(event.target.selectedOptions, (option) => option.value))}>
+              <label>Patient assignments<select multiple disabled={['technician', 'admin', 'patient'].includes(draft.role)} value={draft.patient_ids} onChange={(event) => updateDraft(item.username, 'patient_ids', Array.from(event.target.selectedOptions, (option) => option.value))}>
                 {patients.map((patient) => <option key={patient.patient_id} value={patient.patient_id}>{patient.display_name} · {patient.patient_id}</option>)}
               </select></label>
-              <label className="admin-active-toggle"><input type="checkbox" checked={draft.is_active} onChange={(event) => updateDraft(item.username, 'is_active', event.target.checked)} /> Account active</label>
+              <label className="admin-active-toggle"><input type="checkbox" disabled={item.role === 'admin'} checked={draft.is_active} onChange={(event) => updateDraft(item.username, 'is_active', event.target.checked)} /> Account active</label>
             </div>
             <div className="admin-user-footer"><small>Created {formatDate(item.created_at)} · {item.patient_ids?.length || 0} patient link(s)</small><button className="secondary small-button" disabled={busy} onClick={() => saveUser(item.username)}>Save changes</button></div>
           </article>;

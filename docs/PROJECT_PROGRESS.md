@@ -1,3 +1,21 @@
+## Finalization review - 2026-12-06
+
+Owner authorized commit, push and PR creation. Scoped final authorization/privacy review found no blocking issue; no code changes or test reruns were needed. Reused 109 passing backend/integration/browser tests, 11 passing frontend tests and the successful production build. Publication is limited to the 25 PR05 source/test/documentation/synthetic screenshot files; local reference copies, secrets and patient/index artifacts are excluded. Next: review the PR and checks; merge requires separate owner approval. PR03 remains on hold; PR06 is not started. Merged count remains 3/20 until merge verification.
+
+# PR05 implementation handoff - 2026-12-06
+
+- **3/20 merged features verified:** PR01/GitHub #1, PR02/#2, PR04/#3. Fetched origin/main is `9a5a5121d86a7be366b5ce96d3ed04bb917822c5`; GitHub #3 confirmed MERGED at 2026-12-05T18:38:33Z. Roadmap IDs differ from GitHub PR numbers. No badge award claimed.
+- PR03 stays **on hold**. PR05 is implemented in approved isolated worktree `HealthCopilot_pr05`, branch `feat/role-permissions`; uncommitted and unmerged. Original dirty checkout and FAISS snapshot paths preserved.
+- Central six-role/default-deny policy, owned/assigned patient scope, Admin medical denial, restricted system status, safe audit API, protected account lifecycle, frontend role controls and patient/session isolation.
+- Final full backend/integration/browser/worker suite: **109 passed, 0 failed, 0 skipped, 1 warning in 109.73 s**. Frontend: 11 tests passed, no failures/skips; production build passed (292 modules). One existing Starlette/httpx deprecation warning remains. Earlier corrected failures and exact commands are recorded in the PR05 handoff.
+- Synthetic data only; existing .venv/dependencies and installed Chrome reused; no installation, .env edit, application database access/migration, cloud inference or research-model change.
+- Evidence, complete role matrix/API mapping, screenshots, compatibility/rollback notes, test history, manual checklist and limits: [PR05_ROLE_PERMISSIONS.md](PR05_ROLE_PERMISSIONS.md).
+- Next action: owner review and explicit approval before commit/push/PR. Do not start PR06, resume PR03 or merge automatically. Legacy ownerless patient mapping, deployment/logging review and broader accessibility acceptance remain pending.
+
+---
+
+## Historical handoff (superseded by PR05 status above)
+
 # Project progress - verified PR04 handoff, 2026-12-05
 
 - **2/20 roadmap features merged:** PR01 / GitHub #1 and PR02 / GitHub #2. PR02 was freshly verified MERGED at 2026-12-05T16:54:06Z; merge `da87664a69f4848fb3344f66032cdabf4beed88f`. No badge award is claimed.

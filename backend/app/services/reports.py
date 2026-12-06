@@ -17,7 +17,6 @@ from pymongo.errors import DuplicateKeyError
 from ..config import settings
 from ..serialization import serialize_document
 
-REPORT_ROLES = {"patient", "family_member", "caregiver", "doctor", "admin"}
 CATEGORIES = {"general", "laboratory", "discharge", "prescription", "imaging", "other"}
 ERROR_MESSAGES = {
     "indexing_failed": "Indexing failed. The stored report is still available. You can retry processing.",

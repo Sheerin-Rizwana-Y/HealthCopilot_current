@@ -4,7 +4,7 @@ from datetime import date, datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Response
 
 from .database import db
-from .dependencies import get_current_user
+from .dependencies import get_current_user, patient_query
 from .schemas import ProfileUpdateRequest
 from .services.contact_crypto import decrypt_phone, encrypt_phone
 
@@ -93,7 +93,7 @@ def get_profile_links(response: Response, user: dict = Depends(get_current_user)
     if role not in ["patient", *CARE_ROLES]:
         return {"patients": []}
     patients = []
-    query = {"patient_id": {"$in": user.get("patient_ids", [])}}
+    query = patient_query(user)
     for patient in db.patients.find(query, {"patient_id": 1, "display_name": 1}).sort("patient_id", 1):
         pid = patient["patient_id"]
         item = {"patient_id": pid, "display_name": patient.get("display_name", ""), "accounts": []}
