@@ -236,8 +236,8 @@ class AdminInviteRequest(StrictModel):
             raise ValueError("Enter the user's full name")
         self.email = _normalize_email(self.email)
         self.patient_ids = list(dict.fromkeys(item.strip() for item in self.patient_ids if item.strip()))
-        if self.role == "technician" and self.patient_ids:
-            raise ValueError("Technician invitations cannot include patient access; an Admin may assign access later")
+        if self.role in {"technician", "admin"} and self.patient_ids:
+            raise ValueError("Administrative and technical invitations cannot include patient medical access")
         return self
 
 

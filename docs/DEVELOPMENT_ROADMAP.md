@@ -1,14 +1,14 @@
 # Development roadmap
 
-20 planned feature PRs, not a quota. Reorder dependencies to follow master requirements section 21 (backend before dependent UI); record any changes. PR02 merged; PR03 is on hold and PR04 was brought forward by owner instruction. Each PR must be independently useful and tested.
+20 planned feature PRs, not a quota. Reorder dependencies to follow master requirements section 21 (backend before dependent UI); record any changes. PR01, PR02 and PR04 are merged (3/20 verified); PR03 is on hold. PR05 is implemented locally awaiting owner review. Each PR must be independently useful and tested.
 
 | PR | Branch | Scope | Status |
 |---|---|---|---|
 | 01 | `fix/registration` | Registration validation and configuration protection | Merged #1 |
 | 02 | `fix/report-upload` | Secure report upload/view/download, asynchronous indexing lifecycle and safe logs | Merged GitHub #2; verified 2026-12-05 |
 | 03 | `fix/faiss-indexing` | Atomic index publication, locking, persistence, isolation and diagnostics | On hold by owner instruction |
-| 04 | `feat/user-profiles` | Account profiles, settings and secure provisioning | Implemented/tested; publication authorized after final review; unmerged |
-| 05 | `feat/role-permissions` | Backend authorization, additive migrations and access tests | Pending |
+| 04 | `feat/user-profiles` | Account profiles, settings and secure provisioning | Merged GitHub #3; verified 2026-12-06 at 9a5a512 |
+| 05 | `feat/role-permissions` | Central backend/frontend authorization and patient isolation; no migration | Implemented/tested locally; uncommitted; owner review pending |
 | 06 | `feat/auth-ui` | Responsive standalone authentication | Pending |
 | 07 | `feat/sidebar` | Branding, compact navigation and settings | Pending |
 | 08 | `feat/patient-portal` | Patient dashboard and self-reported history | Pending |
@@ -30,4 +30,6 @@ Inspect actual upload/storage/download authorization. Return promptly after vali
 
 PR02 verification and deployment limits are recorded in PROJECT_PROGRESS.md and PR02_REPORT_UPLOAD.md. Minimal shared locking and incomplete-publication detection were brought forward from PR03 because background indexing requires them; full atomic publication remains PR03.
 
-PR04 evidence: [PR04_USER_PROFILES.md](PR04_USER_PROFILES.md). Merged roadmap count remains **2/20** until PR04 is actually merged; roadmap IDs are not GitHub PR numbers.
+PR04 evidence: [PR04_USER_PROFILES.md](PR04_USER_PROFILES.md). Merged roadmap count is **3/20**, with PR04/GitHub #3 confirmed merged; roadmap IDs are not GitHub PR numbers.
+
+PR05 evidence and limitations: [PR05_ROLE_PERMISSIONS.md](PR05_ROLE_PERMISSIONS.md). PR03 remains on hold. No automatic continuation to PR06.

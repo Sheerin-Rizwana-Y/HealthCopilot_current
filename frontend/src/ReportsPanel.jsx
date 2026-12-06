@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, reportBlob, formatDate } from './api.js';
 
-const allowedRoles = ['patient', 'family_member', 'caregiver', 'doctor', 'admin'];
+import { can } from './permissions.js';
 
 export default function ReportsPanel({ patientId, token, user }) {
   const [reports, setReports] = useState([]);
@@ -15,7 +15,7 @@ export default function ReportsPanel({ patientId, token, user }) {
   const alive = useRef(true);
   const urls = useRef(new Set());
   const input = useRef(null);
-  const permitted = allowedRoles.includes(user?.role);
+  const permitted = can(user?.role, 'reports');
   const base = `/patients/${encodeURIComponent(patientId)}/reports`;
 
   useEffect(() => {

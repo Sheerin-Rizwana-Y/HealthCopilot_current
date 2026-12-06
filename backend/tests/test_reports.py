@@ -41,7 +41,7 @@ def system(tmp_path, monkeypatch):
     database = client[name]
     migrate(database.reports, apply=True)
     for patient in ["demo_patient", "synthetic_other"]:
-        database.patients.insert_one({"patient_id": patient, "synthetic": True})
+        database.patients.insert_one({"patient_id": patient, "synthetic": True, "owner_username": "synthetic@example.invalid"})
     monkeypatch.setattr(main, "db", database)
     monkeypatch.setattr(dependencies, "db", database)
     monkeypatch.setattr(settings, "upload_dir", tmp_path / "uploads")
@@ -93,18 +93,17 @@ def test_role_matrix_and_cross_patient(system, role):
     record = upload(api).json()["report"]
     user["role"] = role
     base = f'/api/v1/patients/demo_patient/reports/{record["report_id"]}'
-    expected = 403 if role == "technician" else 200
+    expected = 403 if role in {"technician", "admin"} else 200
     for suffix in ["", "/view", "/download"]:
         assert api.get(base + suffix).status_code == expected
     assert api.get('/api/v1/patients/demo_patient/reports').status_code == expected
     assert api.post(base + '/retry').status_code == expected
-    assert upload(api).status_code == (403 if role == "technician" else 201)
+    assert upload(api).status_code == (403 if role in {"technician", "admin"} else 201)
     user["patient_ids"] = []
-    if role != "admin":
-        for suffix in ["", "/view", "/download"]:
-            assert api.get(base + suffix).status_code == 403
-        assert api.post(base + '/retry').status_code == 403
-        assert upload(api).status_code == 403
+    for suffix in ["", "/view", "/download"]:
+        assert api.get(base + suffix).status_code == 403
+    assert api.post(base + '/retry').status_code == 403
+    assert upload(api).status_code == 403
     assert api.get(f'/api/v1/patients/synthetic_other/reports/{record["report_id"]}/download').status_code in {403, 404}
 
 
