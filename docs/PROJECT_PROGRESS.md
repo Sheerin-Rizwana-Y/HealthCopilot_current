@@ -1,5 +1,15 @@
 ## Finalization - 2026-12-08
 
+Owner approved commit, push and PR creation. Fresh origin/main verified at555cf40173fe97ccd997c5a16f948d2e9db56ce5. Scoped review found no blocking doctor-permission, patient-isolation, canonical-identity, duplicate/concurrency, history or BSON-budget issues. Immutable snapshots are addressable by configuration_id plus version for future PR15 references; PR15 must enforce patient scope and pin that version. The256KiB deactivation reserve exceeds bounded snapshot growth. New thresholds remain metadata only; existing emergency behavior is unchanged. No required migration or implementation changes. Reused92 backend passes,11 frontend passes and successful build; one existing dependency warning. Only ten intended files included, excluding reference copies and sensitive artifacts. Next: PR review and friend's frontend integration; merge needs separate approval. PR03 on hold; PR15 not started. Merged count remains6/20.
+
+---
+## PR14 checkpoint - 2026-12-08 (current)
+
+PR13/GitHub #6 confirmed merged at2026-12-08T15:18:48Z; latest verified origin/main555cf40173fe97ccd997c5a16f948d2e9db56ce5. **6/20 merged** (PR01,02,04,05,12,13). PR14 doctor-authored patient monitoring configurations implemented/tested in isolated HealthCopilot_pr14, feat/personalized-monitoring; uncommitted/unpublished. Verified92 distinct backend tests (74 compatibility +18 final affected),11 frontend tests and production build; one existing dependency warning. No new UI/browser/E2E acceptance claimed. See [PR14 handoff](PR14_PERSONALIZED_MONITORING.md) for APIs, exact commands, limitations and rollback. No application DB access, production migration or dependency installation. Next: owner review and friend's UI integration. PR03 on hold; PR06-PR11 with friend; PR15 not started. No badge award claimed.
+
+---
+## Finalization - 2026-12-08
+
 Owner approved commit, push and PR creation. Latest origin/main verified at e6eeedb3361a483c4f5b10fec9332e6668e09008. Scoped review found no blocking patient-isolation, reported_fields, summary, compatibility, atomic-history or BSON-sizing issue. The128KiB reserve exceeds the bounded resolution snapshot/note growth; existing tests verify rejected progress preserves history and resolution succeeds. No implementation changes: reused74 backend passes,11 frontend passes and successful production build (one existing dependency warning). No new migration required or executed. Only eleven intended source/test/documentation files approved for publication; local reference copies and sensitive artifacts excluded. Next: PR review and frontend integration; merge requires separate owner approval. PR03 on hold; PR14 not started. Merged count remains5/20.
 
 ---

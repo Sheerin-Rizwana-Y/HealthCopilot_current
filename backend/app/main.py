@@ -43,6 +43,7 @@ from .schemas import (
 from .profiles import router as profile_router
 from .symptom_episodes import router as symptom_episode_router
 from .pain_summaries import router as pain_summary_router
+from .monitoring_configurations import router as monitoring_configuration_router
 from .permissions import ROLES, ENDPOINT_PERMISSIONS
 from .serialization import serialize_document
 from .services.alerts import build_rule_alerts
@@ -97,6 +98,7 @@ app.add_middleware(
 app.include_router(profile_router)
 app.include_router(symptom_episode_router)
 app.include_router(pain_summary_router)
+app.include_router(monitoring_configuration_router)
 
 def now_utc() -> datetime:
     return datetime.now(timezone.utc)
