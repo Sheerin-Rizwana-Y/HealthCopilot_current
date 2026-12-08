@@ -1,3 +1,8 @@
+## PR14 checkpoint - 2026-12-08 (current)
+
+PR13/GitHub #6 confirmed merged at2026-12-08T15:18:48Z; latest verified origin/main555cf40173fe97ccd997c5a16f948d2e9db56ce5. **6/20 merged** (PR01,02,04,05,12,13). PR14 doctor-authored patient monitoring configurations implemented/tested in isolated HealthCopilot_pr14, feat/personalized-monitoring; uncommitted/unpublished. Verified92 distinct backend tests (74 compatibility +18 final affected),11 frontend tests and production build; one existing dependency warning. No new UI/browser/E2E acceptance claimed. See [PR14 handoff](PR14_PERSONALIZED_MONITORING.md) for APIs, exact commands, limitations and rollback. No application DB access, production migration or dependency installation. Next: owner review and friend's UI integration. PR03 on hold; PR06-PR11 with friend; PR15 not started. No badge award claimed.
+
+---
 ## PR13 checkpoint - 2026-12-08 (current)
 
 PR12/GitHub #5 verified merged at 2026-12-08T14:21:41Z; base/latest origin/main e6eeedb3361a483c4f5b10fec9332e6668e09008. **5/20 merged**: PR01, PR02, PR04, PR05, PR12. PR13 implemented/tested on feat/chronic-pain in isolated HealthCopilot_pr13; uncommitted/unpublished. Extended existing episodes with reported pain details, scoped summaries and BSON-bounded atomic history. Verified74 distinct backend tests (60 regression +14 final affected),11 frontend tests and production build; one existing dependency warning. Corrected initial test/query issues are recorded in [PR13 handoff](PR13_CHRONIC_PAIN.md). No application DB, production migration, dependency installation or original-checkout changes. Next: owner review and friend's frontend integration. PR03 on hold; PR06-PR11 assigned to friend; PR14 not started. No badge award claimed.
@@ -31,8 +36,8 @@ PR05/GitHub #4 verified merged at 2026-12-06T13:31:32Z, merge/latest origin/main
 | 10 | `feat/family-portal` | Family dashboard and actual measurement trends | Pending |
 | 11 | `feat/doctor-portal` | Doctor dashboard and clinical review | Pending |
 | 12 | `feat/symptom-tracking` | Event-based symptom episodes and history | Merged GitHub #5 |
-| 13 | `feat/chronic-pain` | Prolonged/recurring pain details and reported-score summaries | Implemented/tested; owner review pending |
-| 14 | `feat/personalized-monitoring` | Doctor-approved dynamic monitoring profiles | Pending |
+| 13 | `feat/chronic-pain` | Prolonged/recurring pain details and reported-score summaries | Merged GitHub #6 |
+| 14 | `feat/personalized-monitoring` | Doctor-approved versioned monitoring configurations | Implemented/tested; owner review pending |
 | 15 | `feat/periodic-measurements` | Measurement entry, schedules and reminders | Pending |
 | 16 | `feat/diagnosis-review` | Doctor verification and correction workflow | Pending |
 | 17 | `feat/medication-management` | Medication permissions, schedules and adherence | Pending |
