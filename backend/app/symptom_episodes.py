@@ -2,6 +2,7 @@
 import hashlib
 import json
 import uuid
+from bson import BSON
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
@@ -11,7 +12,11 @@ from .serialization import serialize_document
 from .symptom_schemas import EpisodeCreate, ObservationCreate, EpisodeResolve, parse_time, utcnow
 
 router = APIRouter(prefix="/api/v1/patients/{patient_id}/symptom-episodes", tags=["Symptom episodes"])
-MAX_OBSERVATIONS = 1000
+# Below MongoDB's 16 MiB ceiling; reserve 128 KiB for final resolution.
+MAX_HISTORY_BYTES = 15 * 1024 * 1024
+RESOLUTION_RESERVE_BYTES = 128 * 1024
+PAIN_FIELDS = ["pain_characteristics", "pain_triggers", "relieving_factors",
+    "mobility_impact", "sleep_impact", "daily_activity_impact", "pain_pattern"]
 
 def scope(patient_id, user, write=False):
     require_permission(user, "episodes.write" if write else "medical.read")
@@ -35,7 +40,7 @@ def episode_view(row):
     fields = ["episode_id", "patient_id", "name", "category", "body_location", "side", "onset_at", "onset_precision",
         "severity", "pain_score", "temperature", "temperature_unit", "description", "notes", "occurrence_pattern",
         "status", "reported_by", "reporter_role", "created_at", "updated_at", "resolved_at", "verification_status",
-        "previous_episode_id", "version"]
+        "previous_episode_id", "version"] + PAIN_FIELDS
     result = {k: row.get(k) for k in fields}
     end = row.get("resolved_at") or utcnow()
     result["duration_seconds"] = max(0, int((end - row["onset_at"]).total_seconds()))
@@ -50,10 +55,10 @@ def replay(row, token, digest):
         return episode_view(row)
     return None
 
-def observation(user, token, digest, fields, version, kind, now):
+def observation(user, token, digest, fields, version, kind, now, reported_fields):
     return {"observation_id": uuid.uuid4().hex, "kind": kind, "version": version,
         "reported_by": user["username"], "reporter_role": user["role"], "recorded_at": now,
-        "command_key": token, "fingerprint": digest, **fields}
+        "command_key": token, "fingerprint": digest, "reported_fields": sorted(reported_fields), **fields}
 
 @router.post("", status_code=201)
 def create_symptom_episode(patient_id: str, payload: EpisodeCreate,
@@ -75,7 +80,7 @@ def create_symptom_episode(patient_id: str, payload: EpisodeCreate,
         status="active", resolved_at=None, verification_status="unverified")
     row = {"_id": identity, **fields, "episode_id": uuid.uuid4().hex, "patient_id": patient_id,
         "reported_by": user["username"], "reporter_role": user["role"], "created_at": now, "updated_at": now,
-        "version": 1, "observations": [observation(user, token, digest, fields, 1, "created", now)]}
+        "version": 1, "observations": [observation(user, token, digest, fields, 1, "created", now, payload.model_fields_set)]}
     try:
         db.symptom_episodes.insert_one(row)
     except DuplicateKeyError:
@@ -118,8 +123,6 @@ def append(patient_id, episode_id, payload, key, user, resolving=False):
         return duplicate
     if row["status"] == "resolved" or row["version"] != payload.expected_version:
         raise HTTPException(409, "Episode is resolved or changed; refresh before updating")
-    if len(row["observations"]) >= MAX_OBSERVATIONS and not resolving:
-        raise HTTPException(409, "Observation limit reached; history is retained")
     now = utcnow()
     fields = payload.model_dump(exclude_unset=True, exclude={"expected_version"})
     if resolving:
@@ -134,8 +137,13 @@ def append(patient_id, episode_id, payload, key, user, resolving=False):
         if {"temperature", "temperature_unit"} & payload.model_fields_set:
             if not {"temperature", "temperature_unit"} <= payload.model_fields_set:
                 raise HTTPException(422, "Update temperature and unit together")
-    state = {k: fields.get(k, row.get(k)) for k in ["status", "severity", "pain_score", "temperature", "temperature_unit", "notes", "resolved_at"]}
-    event = observation(user, token, digest, state, row["version"]+1, "resolved" if resolving else "progress", now)
+    state = {k: fields.get(k, row.get(k)) for k in (["status", "severity", "pain_score", "temperature", "temperature_unit", "notes", "resolved_at"] + PAIN_FIELDS)}
+    event = observation(user, token, digest, state, row["version"]+1, "resolved" if resolving else "progress", now, payload.model_fields_set - {"expected_version"})
+    candidate = {**row, **fields, "updated_at": now, "version": row["version"]+1,
+        "observations": [*row["observations"], event]}
+    budget = MAX_HISTORY_BYTES if resolving else MAX_HISTORY_BYTES - RESOLUTION_RESERVE_BYTES
+    if len(BSON.encode(candidate)) > budget:
+        raise HTTPException(409, "Episode storage limit reached; history retained; contact administrator")
     changed = db.symptom_episodes.find_one_and_update(
         {"patient_id": patient_id, "episode_id": episode_id, "version": payload.expected_version, "status": {"$ne": "resolved"}},
         {"$set": {**fields, "updated_at": now}, "$inc": {"version": 1}, "$push": {"observations": event}},

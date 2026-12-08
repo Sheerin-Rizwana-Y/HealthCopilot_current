@@ -18,7 +18,16 @@ def parse_time(value):
         raise ValueError("Date-times require a timezone offset")
     return parsed.astimezone(timezone.utc)
 
-class Measurements(StrictModel):
+class PainDetails(StrictModel):
+    pain_characteristics: str | None = Field(default=None, max_length=500)
+    pain_triggers: str | None = Field(default=None, max_length=1000)
+    relieving_factors: str | None = Field(default=None, max_length=1000)
+    mobility_impact: str | None = Field(default=None, max_length=500)
+    sleep_impact: str | None = Field(default=None, max_length=500)
+    daily_activity_impact: str | None = Field(default=None, max_length=1000)
+    pain_pattern: Literal["continuous", "intermittent"] | None = None
+
+class Measurements(PainDetails):
     pain_score: int | None = Field(default=None, ge=0, le=10, strict=True)
     temperature: float | None = Field(default=None, allow_inf_nan=False, strict=True)
     temperature_unit: Literal["C", "F"] | None = None

@@ -1,3 +1,8 @@
+## PR13 checkpoint - 2026-12-08 (current)
+
+PR12/GitHub #5 verified merged at 2026-12-08T14:21:41Z; base/latest origin/main e6eeedb3361a483c4f5b10fec9332e6668e09008. **5/20 merged**: PR01, PR02, PR04, PR05, PR12. PR13 implemented/tested on feat/chronic-pain in isolated HealthCopilot_pr13; uncommitted/unpublished. Extended existing episodes with reported pain details, scoped summaries and BSON-bounded atomic history. Verified74 distinct backend tests (60 regression +14 final affected),11 frontend tests and production build; one existing dependency warning. Corrected initial test/query issues are recorded in [PR13 handoff](PR13_CHRONIC_PAIN.md). No application DB, production migration, dependency installation or original-checkout changes. Next: owner review and friend's frontend integration. PR03 on hold; PR06-PR11 assigned to friend; PR14 not started. No badge award claimed.
+
+---
 ## Finalization — 2026-12-08
 
 Owner approved commit, push and PR creation. Fresh origin/main remains 9e891183868d08d6ca0649d9ae5bd463fd05215e. Scoped review of patient isolation, atomic history, recurrence and idempotency found no blocking issues; no code changed. `node --test frontend/tests/*.test.js` rerun with execution permission: **11 passed, 0 failed, 0 skipped** (403.5621ms). This resolves the earlier sandbox test blocker. Reused unchanged-code evidence: 121 backend tests passed (one existing Starlette/httpx warning) and frontend production build passed. Additive index/rollback requirements documented; no application DB access or production migration. Publication includes only the eleven intended source/test/documentation files, excluding local references and sensitive artifacts. Next: PR review and friend's frontend integration; merge requires separate approval. PR03 remains on hold; PR13 not started. Merged count remains4/20.
@@ -18,15 +23,15 @@ PR05/GitHub #4 verified merged at 2026-12-06T13:31:32Z, merge/latest origin/main
 | 02 | `fix/report-upload` | Secure report upload/view/download, asynchronous indexing lifecycle and safe logs | Merged GitHub #2; verified 2026-12-05 |
 | 03 | `fix/faiss-indexing` | Atomic index publication, locking, persistence, isolation and diagnostics | On hold by owner instruction |
 | 04 | `feat/user-profiles` | Account profiles, settings and secure provisioning | Merged GitHub #3; verified 2026-12-06 at 9a5a512 |
-| 05 | `feat/role-permissions` | Central backend/frontend authorization and patient isolation; no migration | Implemented/tested locally; uncommitted; owner review pending |
+| 05 | `feat/role-permissions` | Central backend/frontend authorization and patient isolation; no migration | Merged GitHub #4 |
 | 06 | `feat/auth-ui` | Responsive standalone authentication | Pending |
 | 07 | `feat/sidebar` | Branding, compact navigation and settings | Pending |
 | 08 | `feat/patient-portal` | Patient dashboard and self-reported history | Pending |
 | 09 | `feat/caregiver-portal` | Caregiver observations and authorized workflows | Pending |
 | 10 | `feat/family-portal` | Family dashboard and actual measurement trends | Pending |
 | 11 | `feat/doctor-portal` | Doctor dashboard and clinical review | Pending |
-| 12 | `feat/symptom-tracking` | Event-based symptom episodes and history | Pending |
-| 13 | `feat/chronic-pain` | Prolonged pain and temporary illness lifecycle | Pending |
+| 12 | `feat/symptom-tracking` | Event-based symptom episodes and history | Merged GitHub #5 |
+| 13 | `feat/chronic-pain` | Prolonged/recurring pain details and reported-score summaries | Implemented/tested; owner review pending |
 | 14 | `feat/personalized-monitoring` | Doctor-approved dynamic monitoring profiles | Pending |
 | 15 | `feat/periodic-measurements` | Measurement entry, schedules and reminders | Pending |
 | 16 | `feat/diagnosis-review` | Doctor verification and correction workflow | Pending |
