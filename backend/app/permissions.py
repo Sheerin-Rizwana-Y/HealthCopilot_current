@@ -2,6 +2,7 @@
 ROLES = frozenset({"patient", "caregiver", "family_member", "doctor", "admin", "technician"})
 CARE = frozenset({"patient", "caregiver", "family_member", "doctor"})
 PERMISSIONS = {
+    "episodes.write": frozenset({"caregiver"}),
     "self": ROLES, "patients.list": ROLES, "medical.read": CARE,
     "reports.read": CARE, "reports.write": CARE,
     "vitals.write": frozenset({"caregiver", "doctor"}),
@@ -19,6 +20,8 @@ PERMISSIONS = {
 PUBLIC_ENDPOINTS = frozenset({"health_check", "login", "register_patient", "accept_invitation",
     "ingest_device_reading", "device_alert_state"})  # Device routes retain their separate token gate.
 ENDPOINT_PERMISSIONS = {
+    **dict.fromkeys(["create_symptom_episode", "add_symptom_observation", "resolve_symptom_episode"], "episodes.write"),
+    **dict.fromkeys(["list_symptom_episodes", "read_symptom_episode", "list_symptom_observations"], "medical.read"),
     **dict.fromkeys(["who_am_i", "change_own_password", "get_profile", "update_profile", "get_profile_links"], "self"),
     **dict.fromkeys(["admin_list_users", "admin_list_invitations", "admin_list_patient_contact_requests",
         "admin_assign_existing_contact", "admin_invite_user", "admin_rotate_invitation_link",
