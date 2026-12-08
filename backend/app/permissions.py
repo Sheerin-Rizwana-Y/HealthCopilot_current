@@ -20,6 +20,8 @@ PERMISSIONS = {
 PUBLIC_ENDPOINTS = frozenset({"health_check", "login", "register_patient", "accept_invitation",
     "ingest_device_reading", "device_alert_state"})  # Device routes retain their separate token gate.
 ENDPOINT_PERMISSIONS = {
+    "list_pain_summaries": "medical.read",
+    "read_pain_summary": "medical.read",
     **dict.fromkeys(["create_symptom_episode", "add_symptom_observation", "resolve_symptom_episode"], "episodes.write"),
     **dict.fromkeys(["list_symptom_episodes", "read_symptom_episode", "list_symptom_observations"], "medical.read"),
     **dict.fromkeys(["who_am_i", "change_own_password", "get_profile", "update_profile", "get_profile_links"], "self"),
