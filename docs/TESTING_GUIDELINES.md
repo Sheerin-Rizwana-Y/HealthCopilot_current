@@ -1,3 +1,13 @@
+## Finalization — 2026-12-08
+
+Owner approved commit, push and PR creation. Fresh origin/main remains 9e891183868d08d6ca0649d9ae5bd463fd05215e. Scoped review of patient isolation, atomic history, recurrence and idempotency found no blocking issues; no code changed. `node --test frontend/tests/*.test.js` rerun with execution permission: **11 passed, 0 failed, 0 skipped** (403.5621ms). This resolves the earlier sandbox test blocker. Reused unchanged-code evidence: 121 backend tests passed (one existing Starlette/httpx warning) and frontend production build passed. Additive index/rollback requirements documented; no application DB access or production migration. Publication includes only the eleven intended source/test/documentation files, excluding local references and sensitive artifacts. Next: PR review and friend's frontend integration; merge requires separate approval. PR03 remains on hold; PR13 not started. Merged count remains4/20.
+
+---
+## PR12 checkpoint — 2026-12-07 (current; supersedes historical status below)
+
+PR05/GitHub #4 verified merged at 2026-12-06T13:31:32Z, merge/latest origin/main `9e891183868d08d6ca0649d9ae5bd463fd05215e`: **4/20 features merged** (PR01, PR02, PR04, PR05). PR12 backend implemented in isolated `HealthCopilot_pr12`, branch `feat/symptom-tracking`; uncommitted/unpublished. 121 backend tests passed (one existing warning); production frontend build passed. Frontend unit tests blocked by sandbox EPERM; elevated retry declined. No new UI/browser flow. See [PR12 handoff](PR12_SYMPTOM_TRACKING.md) for exact commands, API contracts, limits and rollback. Next: owner review and friend's frontend integration. PR03 on hold; PR06–PR11 assigned to friend; PR13 not started. No badge award claimed. Original checkout/snapshots preserved; no application DB access, installation or production migration.
+
+---
 # Testing guidelines
 Master requirements section 20 is authoritative. Use synthetic patients and isolated MongoDB, temp report storage and indexes. Never test against real records. Inspect requirements and package scripts first.
 

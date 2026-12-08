@@ -41,6 +41,7 @@ from .schemas import (
     VitalCreate,
 )
 from .profiles import router as profile_router
+from .symptom_episodes import router as symptom_episode_router
 from .permissions import ROLES, ENDPOINT_PERMISSIONS
 from .serialization import serialize_document
 from .services.alerts import build_rule_alerts
@@ -88,11 +89,12 @@ app.add_middleware(
     allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-Device-Token"],
+    allow_headers=["Authorization", "Content-Type", "X-Device-Token", "Idempotency-Key"],
 )
 
 
 app.include_router(profile_router)
+app.include_router(symptom_episode_router)
 
 def now_utc() -> datetime:
     return datetime.now(timezone.utc)
