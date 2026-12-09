@@ -1,3 +1,8 @@
+## PR15 checkpoint - 2026-12-09 (current)
+
+PR14/GitHub #7 confirmed merged at2026-12-08T17:52:36Z; latest verified origin/main f77d82e8b2d34c3506f09ed7adad29ead06084b2. **7/20 merged** (PR01,02,04,05,12,13,14). PR15 periodic measurements, historical configuration snapshots, actual-value trends and UTC monitoring states implemented/tested in isolated HealthCopilot_pr15, feat/periodic-measurements; unstaged/uncommitted/unpublished. Verified111 distinct backend tests (92 compatibility +19 final affected),11 frontend tests and production build; one existing dependency warning. Initial corrected test expectation is documented in [PR15 handoff](PR15_PERIODIC_MEASUREMENTS.md). No new UI/browser/E2E claim, production DB access, production migration or dependency installation. Next: owner review and friend's frontend integration. PR03 on hold; PR06-PR11 with friend; PR16 not started. No badge award claimed.
+
+---
 ## PR14 checkpoint - 2026-12-08 (current)
 
 PR13/GitHub #6 confirmed merged at2026-12-08T15:18:48Z; latest verified origin/main555cf40173fe97ccd997c5a16f948d2e9db56ce5. **6/20 merged** (PR01,02,04,05,12,13). PR14 doctor-authored patient monitoring configurations implemented/tested in isolated HealthCopilot_pr14, feat/personalized-monitoring; uncommitted/unpublished. Verified92 distinct backend tests (74 compatibility +18 final affected),11 frontend tests and production build; one existing dependency warning. No new UI/browser/E2E acceptance claimed. See [PR14 handoff](PR14_PERSONALIZED_MONITORING.md) for APIs, exact commands, limitations and rollback. No application DB access, production migration or dependency installation. Next: owner review and friend's UI integration. PR03 on hold; PR06-PR11 with friend; PR15 not started. No badge award claimed.
@@ -37,8 +42,8 @@ PR05/GitHub #4 verified merged at 2026-12-06T13:31:32Z, merge/latest origin/main
 | 11 | `feat/doctor-portal` | Doctor dashboard and clinical review | Pending |
 | 12 | `feat/symptom-tracking` | Event-based symptom episodes and history | Merged GitHub #5 |
 | 13 | `feat/chronic-pain` | Prolonged/recurring pain details and reported-score summaries | Merged GitHub #6 |
-| 14 | `feat/personalized-monitoring` | Doctor-approved versioned monitoring configurations | Implemented/tested; owner review pending |
-| 15 | `feat/periodic-measurements` | Measurement entry, schedules and reminders | Pending |
+| 14 | `feat/personalized-monitoring` | Doctor-approved versioned monitoring configurations | Merged GitHub #7 |
+| 15 | `feat/periodic-measurements` | Version-pinned measurements, UTC schedules and derived reminder states | Implemented/tested; owner review pending |
 | 16 | `feat/diagnosis-review` | Doctor verification and correction workflow | Pending |
 | 17 | `feat/medication-management` | Medication permissions, schedules and adherence | Pending |
 | 18 | `feat/health-alerts` | Unified alerts, deduplication and missed-dose rules | Pending |
