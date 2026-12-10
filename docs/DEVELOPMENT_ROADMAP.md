@@ -1,3 +1,21 @@
+## PR16 finalization - 2026-12-10
+
+Owner authorized staging, commit, push and PR creation. Freshly fetched origin/main remains `55fe2fb65f09d24f217289fe06488708d40236d1`, matching the feature base. Focused review found no blocking ownership/assignment, verification/status-transition, original/history preservation, private-note visibility/history/amendment, cross-patient reference, atomic-version/idempotency, BSON-capacity or legacy-compatibility issue. No implementation changes or test reruns: reused 157 backend passes, 11 frontend passes and successful production build, plus the previously recorded final route/default-deny recheck. One existing dependency warning remains.
+
+Only the eleven intended PR16 source/test/documentation files are authorized for publication. No sensitive artifacts, secrets, patient data, unrelated reference files, dependency changes or original-checkout edits. No required schema/data migration; optional additive performance indexes require separate deployment approval. Finite 15 MiB history capacity has no archival workflow. Review reasons are shared medical-history feedback, not private notes; legacy endpoints do not read clinical_notes. Future PR19 must enforce each note's visibility and current patient association for retrieval, derived context and output, rather than broadly indexing private notes. Frontend integration remains pending PR06-PR11. Next: PR review/checks; merge requires separate explicit approval. PR03 remains on hold; PR17 not started. Merged roadmap count remains 8/20; no badge award claimed.
+
+---
+
+## PR16 checkpoint - 2026-12-10 (current)
+
+PR15 / GitHub #8 verified merged in freshly fetched origin/main at `55fe2fb65f09d24f217289fe06488708d40236d1`. **8/20 roadmap features merged** (01, 02, 04, 05, 12, 13, 14, 15). PR16 backend implemented in isolated `HealthCopilot_pr16`, branch `feat/diagnosis-review`; unstaged, uncommitted and unpublished. Original checkout working files preserved. Patient self-reports, doctor diagnosis/review/correction/clarification, separate clinical status, immutable version histories, idempotency, scoped references and private-by-default clinical notes are implemented. Legacy history remains unchanged/unverified.
+
+Verification: **157 backend tests passed** (22 PR16 + 135 affected profile/permission/symptom/pain/monitoring/measurement regressions), 0 failed/skipped, 119.90 seconds; one existing Starlette/httpx deprecation warning. Frontend **11 tests passed**, production build passed (292 modules), each run once. Initial PR16 timestamp precision failures were fixed and are documented. No new UI/browser/E2E, AI, hardware or report-worker testing claim. No production database access, migration, installation or UI modification.
+
+Evidence, exact commands/contracts, changed files, visibility policy, limits and rollback: [PR16_DIAGNOSIS_REVIEW.md](PR16_DIAGNOSIS_REVIEW.md). Embedded histories reject writes at 15 MiB without truncation; no archival workflow. Optional additive performance indexes only; no required data migration. Next: owner review and explicit approval before staging, commit, push or PR; separate merge approval required. Frontend integration remains pending PR06-PR11. PR03 remains on hold. PR17/18 have not been started. No badge award claimed.
+
+---
+
 ## PR15 checkpoint - 2026-12-09 (current)
 
 PR14/GitHub #7 confirmed merged at2026-12-08T17:52:36Z; latest verified origin/main f77d82e8b2d34c3506f09ed7adad29ead06084b2. **7/20 merged** (PR01,02,04,05,12,13,14). PR15 periodic measurements, historical configuration snapshots, actual-value trends and UTC monitoring states implemented/tested in isolated HealthCopilot_pr15, feat/periodic-measurements; unstaged/uncommitted/unpublished. Verified111 distinct backend tests (92 compatibility +19 final affected),11 frontend tests and production build; one existing dependency warning. Initial corrected test expectation is documented in [PR15 handoff](PR15_PERIODIC_MEASUREMENTS.md). No new UI/browser/E2E claim, production DB access, production migration or dependency installation. Next: owner review and friend's frontend integration. PR03 on hold; PR06-PR11 with friend; PR16 not started. No badge award claimed.
@@ -43,8 +61,8 @@ PR05/GitHub #4 verified merged at 2026-12-06T13:31:32Z, merge/latest origin/main
 | 12 | `feat/symptom-tracking` | Event-based symptom episodes and history | Merged GitHub #5 |
 | 13 | `feat/chronic-pain` | Prolonged/recurring pain details and reported-score summaries | Merged GitHub #6 |
 | 14 | `feat/personalized-monitoring` | Doctor-approved versioned monitoring configurations | Merged GitHub #7 |
-| 15 | `feat/periodic-measurements` | Version-pinned measurements, UTC schedules and derived reminder states | Implemented/tested; owner review pending |
-| 16 | `feat/diagnosis-review` | Doctor verification and correction workflow | Pending |
+| 15 | `feat/periodic-measurements` | Version-pinned measurements, UTC schedules and derived reminder states | Merged GitHub #8; verified 2026-12-10 at 55fe2fb |
+| 16 | `feat/diagnosis-review` | Versioned diagnosis review, clinical history and scoped doctor notes | Implemented/tested; publication authorized; merge pending |
 | 17 | `feat/medication-management` | Medication permissions, schedules and adherence | Pending |
 | 18 | `feat/health-alerts` | Unified alerts, deduplication and missed-dose rules | Pending |
 | 19 | `feat/ai-integration` | Contextual RAG and validated ML inference | Pending |

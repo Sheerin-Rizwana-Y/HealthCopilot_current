@@ -1,3 +1,13 @@
+## PR16 isolated backend acceptance - 2026-12-10
+
+See [PR16 handoff](PR16_DIAGNOSIS_REVIEW.md#actual-verification) for exact environment and command. Use original project-root `.venv` Python by absolute path from `HealthCopilot_pr16/backend`, explicit loopback disposable MongoDB 27028, `MONGO_DB=lifora_pr16_unused`, `LIFORA_TEST_MONGO_URI`, seed disabled and offline model flags. Existing accounts fixture creates/drops random synthetic `lifora_pr04_test_*` databases and bypasses application startup; never use the application DB or real records.
+
+Run `tests/test_diagnosis_review.py` with affected `test_profiles.py`, `test_permissions.py`, `test_symptom_episodes.py`, `test_chronic_pain.py`, `test_monitoring_configurations.py` and `test_periodic_measurements.py`, using `-q -p no:cacheprovider --tb=short`. Actual result: **157 passed, 0 failed/skipped, 1 existing warning, 119.90s**. Includes 22 PR16 cases covering all six roles, current ownership/associations, self-reports, doctor diagnoses and decisions, clarification, clinical statuses, original/history preservation, reference isolation/version pins, private/shared note history, amendments, concurrent creation/update, retry conflicts, size guards and legacy compatibility. Initial timestamp mismatch was fixed; see handoff.
+
+Frontend checked once: `node --test frontend/tests/*.test.js` -> 11 passes; `npm --prefix frontend run build` -> passed, 292 modules. No new browser/UI acceptance claim; no AI/hardware/report-worker tests repeated. Optional PR16 indexes are applied only in the synthetic fixture; dry-run CLI is DB-free. Keep clinical-note visibility tests when changing any history/report/AI context aggregation in future PRs.
+
+---
+
 ## PR15 checkpoint - 2026-12-09 (current)
 
 PR14/GitHub #7 confirmed merged at2026-12-08T17:52:36Z; latest verified origin/main f77d82e8b2d34c3506f09ed7adad29ead06084b2. **7/20 merged** (PR01,02,04,05,12,13,14). PR15 periodic measurements, historical configuration snapshots, actual-value trends and UTC monitoring states implemented/tested in isolated HealthCopilot_pr15, feat/periodic-measurements; unstaged/uncommitted/unpublished. Verified111 distinct backend tests (92 compatibility +19 final affected),11 frontend tests and production build; one existing dependency warning. Initial corrected test expectation is documented in [PR15 handoff](PR15_PERIODIC_MEASUREMENTS.md). No new UI/browser/E2E claim, production DB access, production migration or dependency installation. Next: owner review and friend's frontend integration. PR03 on hold; PR06-PR11 with friend; PR16 not started. No badge award claimed.

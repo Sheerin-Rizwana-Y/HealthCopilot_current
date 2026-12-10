@@ -2,6 +2,8 @@
 ROLES = frozenset({"patient", "caregiver", "family_member", "doctor", "admin", "technician"})
 CARE = frozenset({"patient", "caregiver", "family_member", "doctor"})
 PERMISSIONS = {
+    'conditions.report': frozenset({'patient'}),
+    'diagnoses.write': frozenset({'doctor'}),
     "measurements.write": frozenset({"caregiver"}),
     "monitoring.write": frozenset({"doctor"}),
     "episodes.write": frozenset({"caregiver"}),
@@ -22,6 +24,9 @@ PERMISSIONS = {
 PUBLIC_ENDPOINTS = frozenset({"health_check", "login", "register_patient", "accept_invitation",
     "ingest_device_reading", "device_alert_state"})  # Device routes retain their separate token gate.
 ENDPOINT_PERMISSIONS = {
+    **dict.fromkeys(['submit_medical_condition', 'respond_condition_clarification'], 'conditions.report'),
+    **dict.fromkeys(['create_diagnosis', 'review_medical_condition', 'change_condition_status', 'create_clinical_note', 'amend_clinical_note'], 'diagnoses.write'),
+    **dict.fromkeys(['list_medical_conditions', 'read_medical_condition', 'medical_condition_history', 'list_clinical_notes', 'read_clinical_note', 'clinical_note_history'], 'medical.read'),
     "record_periodic_measurement": "measurements.write",
     **dict.fromkeys(["list_periodic_measurements", "latest_periodic_measurement", "periodic_measurement_trends", "read_periodic_measurement", "periodic_monitoring_schedule"], "medical.read"),
     **dict.fromkeys(["create_monitoring_configuration", "update_monitoring_configuration", "activate_monitoring_configuration", "deactivate_monitoring_configuration"], "monitoring.write"),
