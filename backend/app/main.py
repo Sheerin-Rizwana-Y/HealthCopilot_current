@@ -43,6 +43,7 @@ from .schemas import (
 from .profiles import router as profile_router
 from .symptom_episodes import router as symptom_episode_router
 from .pain_summaries import router as pain_summary_router
+from .diagnosis_review import router as diagnosis_review_router
 from .monitoring_configurations import router as monitoring_configuration_router
 from .periodic_measurements import router as periodic_measurement_router
 from .permissions import ROLES, ENDPOINT_PERMISSIONS
@@ -101,6 +102,7 @@ app.include_router(symptom_episode_router)
 app.include_router(pain_summary_router)
 app.include_router(monitoring_configuration_router)
 app.include_router(periodic_measurement_router)
+app.include_router(diagnosis_review_router)
 
 def now_utc() -> datetime:
     return datetime.now(timezone.utc)
