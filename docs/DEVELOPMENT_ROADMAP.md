@@ -1,3 +1,27 @@
+## PR17 finalization - 2026-12-12
+
+Owner approved final review, staging, commit, push and PR creation; merge remains prohibited. Fresh origin/main is `49243c53a35b7d9177bd01786874b8d6a20fb362`, equal to the feature base. Focused review covered category permissions, ownership/current assignments and session revocation, immutable historical dose/schedule snapshots, timezones/boundaries/closure, atomic concurrent reports/corrections, idempotency/BSON capacity, fourth-day policy, stable event identity/correction invalidation, and all medication/medicine-box readers.
+
+One confirmed blocker fixed: a summary limit exception could abort the entire medication eligibility page. Known 422 limits now produce per-record errors with unknown eligibility while other summaries remain available; continuation offsets include failed records. Unexpected service failures remain explicit failures. No required schema/data migration; optional performance index only. Rollback must retain safe medication projections and structured-event guards or disable affected endpoints before deploying older code over PR17 data.
+
+Finalization evidence: PR17 suite 50 passed/1 fixture failure in 67.02s; the new capacity test incorrectly excluded today's future dose from its bound. Corrected only the test bound; focused four new cases then **4 passed, 47 deselected, 0 failed/skipped, 6.45s**. One existing Starlette/httpx warning. All **51 distinct PR17 cases** have passing evidence, plus reused **180 unaffected backend regressions** (231 distinct total), **11 frontend passes** and successful production build (292 modules). No unrelated tests rerun. New tests verify date/occurrence limit isolation, failure pagination, unexpected-error propagation and structured/legacy/box-event safety.
+
+Only twelve intended source/test/documentation paths are approved for publication. No secrets, patient artifacts, generated indexes, environment files or unrelated references included. No production DB, original-checkout writes, notification delivery, AI/hardware changes or installs. Next: review the published PR and CI; merge/deployment require separate owner approval. PR03 stays on hold; PR18 not started. Merged roadmap count remains 9/20; no badge award claimed. Details: [PR17_MEDICATION_MANAGEMENT.md](PR17_MEDICATION_MANAGEMENT.md).
+
+---
+
+## PR17 checkpoint ? 2026-12-12 (current)
+
+PR16 / GitHub #9 merge confirmed in freshly fetched origin/main `49243c5` (implementation `9cc699a`). **9/20 roadmap features merged**: 01, 02, 04, 05, 12, 13, 14, 15, 16. PR17 medication backend implemented/tested in isolated `HealthCopilot_pr17`, branch `feat/medication-management`; unstaged/uncommitted/unpublished. Original checkout source/owner changes and FAISS snapshots preserved. No frontend source, AI, hardware, emergency-threshold, production DB or notification-delivery changes. No dependency installation.
+
+Versioned doctor/personal medications, explicit timezone schedules, atomic occurrence adherence/corrections, immutable history, current role/association enforcement and confirmed fourth-daily-missed-day eligibility are implemented. Legacy free-text entries remain unverified; old events never count as scheduled adherence. Backend reuses existing medications collection and Mongo single-document CAS; optional performance index only. Finite BSON/history/query bounds fail explicitly without truncation. Frontend integration, archival and PRN timestamp correction tooling remain limitations; safe rollback must retain the legacy public projection/structured-event guard.
+
+Verification: **227 distinct backend tests verified**: combined 224 passes (44 PR17 +180 regressions), then final affected PR17 47 passes after three new partial-day cases; no failures/skips in final runs. One existing Starlette/httpx warning. Frontend **11 passes** and production build **passed, 292 modules**, each once. DB-free index plan, OpenAPI and default-deny route-registration checks passed. Initial boolean-weekday validation failure was fixed; exact commands/results and limitations: [PR17_MEDICATION_MANAGEMENT.md](PR17_MEDICATION_MANAGEMENT.md).
+
+Next: owner review and frontend handoff; approval required before staging, commit, push or PR, and separate approval for merge/deployment. PR03 stays on hold. PR18 not started. No new merged PR or badge award claimed.
+
+---
+
 ## PR16 finalization - 2026-12-10
 
 Owner authorized staging, commit, push and PR creation. Freshly fetched origin/main remains `55fe2fb65f09d24f217289fe06488708d40236d1`, matching the feature base. Focused review found no blocking ownership/assignment, verification/status-transition, original/history preservation, private-note visibility/history/amendment, cross-patient reference, atomic-version/idempotency, BSON-capacity or legacy-compatibility issue. No implementation changes or test reruns: reused 157 backend passes, 11 frontend passes and successful production build, plus the previously recorded final route/default-deny recheck. One existing dependency warning remains.
@@ -62,8 +86,8 @@ PR05/GitHub #4 verified merged at 2026-12-06T13:31:32Z, merge/latest origin/main
 | 13 | `feat/chronic-pain` | Prolonged/recurring pain details and reported-score summaries | Merged GitHub #6 |
 | 14 | `feat/personalized-monitoring` | Doctor-approved versioned monitoring configurations | Merged GitHub #7 |
 | 15 | `feat/periodic-measurements` | Version-pinned measurements, UTC schedules and derived reminder states | Merged GitHub #8; verified 2026-12-10 at 55fe2fb |
-| 16 | `feat/diagnosis-review` | Versioned diagnosis review, clinical history and scoped doctor notes | Implemented/tested; publication authorized; merge pending |
-| 17 | `feat/medication-management` | Medication permissions, schedules and adherence | Pending |
+| 16 | `feat/diagnosis-review` | Versioned diagnosis review, clinical history and scoped doctor notes | Merged GitHub #9; verified 2026-12-12 |
+| 17 | `feat/medication-management` | Medication permissions, schedules and adherence | Implemented/tested locally; owner review pending |
 | 18 | `feat/health-alerts` | Unified alerts, deduplication and missed-dose rules | Pending |
 | 19 | `feat/ai-integration` | Contextual RAG and validated ML inference | Pending |
 | 20 | `test/system-integration` | Integration, research validation and documentation | Pending |

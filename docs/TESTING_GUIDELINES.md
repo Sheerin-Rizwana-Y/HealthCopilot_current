@@ -1,3 +1,27 @@
+## PR17 finalization - 2026-12-12
+
+Owner approved final review, staging, commit, push and PR creation; merge remains prohibited. Fresh origin/main is `49243c53a35b7d9177bd01786874b8d6a20fb362`, equal to the feature base. Focused review covered category permissions, ownership/current assignments and session revocation, immutable historical dose/schedule snapshots, timezones/boundaries/closure, atomic concurrent reports/corrections, idempotency/BSON capacity, fourth-day policy, stable event identity/correction invalidation, and all medication/medicine-box readers.
+
+One confirmed blocker fixed: a summary limit exception could abort the entire medication eligibility page. Known 422 limits now produce per-record errors with unknown eligibility while other summaries remain available; continuation offsets include failed records. Unexpected service failures remain explicit failures. No required schema/data migration; optional performance index only. Rollback must retain safe medication projections and structured-event guards or disable affected endpoints before deploying older code over PR17 data.
+
+Finalization evidence: PR17 suite 50 passed/1 fixture failure in 67.02s; the new capacity test incorrectly excluded today's future dose from its bound. Corrected only the test bound; focused four new cases then **4 passed, 47 deselected, 0 failed/skipped, 6.45s**. One existing Starlette/httpx warning. All **51 distinct PR17 cases** have passing evidence, plus reused **180 unaffected backend regressions** (231 distinct total), **11 frontend passes** and successful production build (292 modules). No unrelated tests rerun. New tests verify date/occurrence limit isolation, failure pagination, unexpected-error propagation and structured/legacy/box-event safety.
+
+Only twelve intended source/test/documentation paths are approved for publication. No secrets, patient artifacts, generated indexes, environment files or unrelated references included. No production DB, original-checkout writes, notification delivery, AI/hardware changes or installs. Next: review the published PR and CI; merge/deployment require separate owner approval. PR03 stays on hold; PR18 not started. Merged roadmap count remains 9/20; no badge award claimed. Details: [PR17_MEDICATION_MANAGEMENT.md](PR17_MEDICATION_MANAGEMENT.md).
+
+---
+
+## PR17 checkpoint ? 2026-12-12 (current)
+
+PR16 / GitHub #9 merge confirmed in freshly fetched origin/main `49243c5` (implementation `9cc699a`). **9/20 roadmap features merged**: 01, 02, 04, 05, 12, 13, 14, 15, 16. PR17 medication backend implemented/tested in isolated `HealthCopilot_pr17`, branch `feat/medication-management`; unstaged/uncommitted/unpublished. Original checkout source/owner changes and FAISS snapshots preserved. No frontend source, AI, hardware, emergency-threshold, production DB or notification-delivery changes. No dependency installation.
+
+Versioned doctor/personal medications, explicit timezone schedules, atomic occurrence adherence/corrections, immutable history, current role/association enforcement and confirmed fourth-daily-missed-day eligibility are implemented. Legacy free-text entries remain unverified; old events never count as scheduled adherence. Backend reuses existing medications collection and Mongo single-document CAS; optional performance index only. Finite BSON/history/query bounds fail explicitly without truncation. Frontend integration, archival and PRN timestamp correction tooling remain limitations; safe rollback must retain the legacy public projection/structured-event guard.
+
+Verification: **227 distinct backend tests verified**: combined 224 passes (44 PR17 +180 regressions), then final affected PR17 47 passes after three new partial-day cases; no failures/skips in final runs. One existing Starlette/httpx warning. Frontend **11 passes** and production build **passed, 292 modules**, each once. DB-free index plan, OpenAPI and default-deny route-registration checks passed. Initial boolean-weekday validation failure was fixed; exact commands/results and limitations: [PR17_MEDICATION_MANAGEMENT.md](PR17_MEDICATION_MANAGEMENT.md).
+
+Next: owner review and frontend handoff; approval required before staging, commit, push or PR, and separate approval for merge/deployment. PR03 stays on hold. PR18 not started. No new merged PR or badge award claimed.
+
+---
+
 ## PR16 isolated backend acceptance - 2026-12-10
 
 See [PR16 handoff](PR16_DIAGNOSIS_REVIEW.md#actual-verification) for exact environment and command. Use original project-root `.venv` Python by absolute path from `HealthCopilot_pr16/backend`, explicit loopback disposable MongoDB 27028, `MONGO_DB=lifora_pr16_unused`, `LIFORA_TEST_MONGO_URI`, seed disabled and offline model flags. Existing accounts fixture creates/drops random synthetic `lifora_pr04_test_*` databases and bypasses application startup; never use the application DB or real records.
@@ -68,3 +92,8 @@ See [PR05_ROLE_PERMISSIONS.md](PR05_ROLE_PERMISSIONS.md) for exact commands, res
 `test_permissions.py` checks real authentication, all-six-role reads/writes, owner/association/legacy/status/revocation rules, nested IDs, RAG authorization/error privacy, audit privacy, default-deny routes and concurrent Admin removal. `test_permissions_browser.py` uses real synthetic login tokens and built frontend assets for navigation/actions, multiple patients, delayed explanation/form isolation, revoked access and logout. PR01/PR02/PR04, deterministic emergency tests and offline report-worker restart tests remain in the full suite. `test_reports.py` now expects Admin medical denial and explicit synthetic patient ownership.
 
 Frontend: `node --test frontend/tests/*.test.js` (11 passed); `npm run build --prefix frontend` (passed, 292 modules). Final full backend/integration/browser/worker suite: **109 passed, 0 failed, 0 skipped, 1 warning in 109.73 s**. Existing Starlette/httpx warning remains. Browser screenshots live under `docs/screenshots/pr05/`; these are synthetic records only. A test skipped because its Mongo/browser/model opt-in is absent is not evidence that feature passed.
+
+
+### Final review ? 2026-12-12
+
+Removed two unused non-route entries from the endpoint permission map; all endpoint values resolve to named centralized capabilities. Focused `tests/test_permissions.py::test_route_coverage_and_default_deny -q -p no:cacheprovider --tb=short` recheck: **1 passed**, one existing warning, 3.31s. This is a repeated regression, not an additional distinct test. No functional route grant changed. Scoped `git diff --check` passed. Original checkout status matches preflight, including the pre-existing documentation/reference changes and snapshot ACL-related apparent deletions. Nothing staged. Only the twelve intended PR17 source/test/documentation files remain changed/untracked; temporary PDF renders were removed. Disposable `lifora-pr02-test-api` stopped after testing (container retained); Docker Desktop remains running. No application database container was started.
