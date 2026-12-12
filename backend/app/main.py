@@ -44,6 +44,7 @@ from .profiles import router as profile_router
 from .symptom_episodes import router as symptom_episode_router
 from .pain_summaries import router as pain_summary_router
 from .diagnosis_review import router as diagnosis_review_router
+from .medications import router as medication_router, public as public_medication
 from .monitoring_configurations import router as monitoring_configuration_router
 from .periodic_measurements import router as periodic_measurement_router
 from .permissions import ROLES, ENDPOINT_PERMISSIONS
@@ -103,6 +104,7 @@ app.include_router(pain_summary_router)
 app.include_router(monitoring_configuration_router)
 app.include_router(periodic_measurement_router)
 app.include_router(diagnosis_review_router)
+app.include_router(medication_router)
 
 def now_utc() -> datetime:
     return datetime.now(timezone.utc)
@@ -906,7 +908,7 @@ def _object_id_or_none(value: str):
 @app.get("/api/v1/patients/{patient_id}/medications")
 def list_medications(patient_id: str, user: dict = Depends(get_current_user)):
     get_patient_or_404(patient_id, user)
-    return [serialize_document(x) for x in db.medications.find({"patient_id": patient_id, "active": {"$ne": False}}).sort("created_at", DESCENDING)]
+    return [public_medication(x) if x.get("schema_version") == 2 else {**serialize_document(x), "category": "legacy_unverified", "verification_status": "unverified"} for x in db.medications.find({"patient_id": patient_id, "active": {"$ne": False}}).sort("created_at", DESCENDING)]
 
 
 @app.post("/api/v1/patients/{patient_id}/medications", status_code=201)
@@ -935,8 +937,10 @@ def log_medication_event(patient_id: str, medication_id: str, payload: Medicatio
     medication = db.medications.find_one({"patient_id": patient_id, "$or": [{"medication_id": medication_id}, {"_id": _object_id_or_none(medication_id)}]})
     if not medication:
         raise HTTPException(status_code=404, detail="Medication entry not found")
+    if medication.get("schema_version") == 2:
+        raise HTTPException(409, "Use structured occurrence adherence API for this medication")
     record = payload.model_dump()
-    record.update({"patient_id": patient_id, "medication_id": medication_id, "created_by": user["username"]})
+    record.update({"patient_id": patient_id, "medication_id": medication_id, "created_by": user["username"], "source": "legacy_caregiver_report", "scheduled_adherence_verified": False})
     result = db.medication_events.insert_one(record)
     record["id"] = str(result.inserted_id)
     if payload.event == "dose_marked_taken":
