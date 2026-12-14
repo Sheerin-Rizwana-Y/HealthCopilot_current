@@ -1,3 +1,25 @@
+## PR18 finalization review - 2026-12-14
+
+Owner authorized final review, intended-file staging, commit, push and PR creation targeting main; merge and deployment remain prohibited. Fresh origin/main remains `50664cb`, the verified PR17 / GitHub #10 merge and PR18 base.
+
+Focused source review found no blocking issue in patient/role/session isolation, emergency independence and separate queues, historical PR15 identities and due/overdue reconciliation, authoritative medication eligibility/correction chains, current recipients, independent receipts, private-note exclusion, CAS claims/leases/send-boundary recovery, durable cursors/partial writes, idempotency or BSON limits. Ordinary registration, profile and preference schemas forbid extra verification fields and cannot establish trusted email verification. Worker and external delivery defaults remain disabled.
+
+Edge-case conclusions: corrections invalidate pending events and defer replacement delivery while a predecessor is processing; final source/recipient checks prevent known invalid/revoked sends, subject to the documented unavoidable validation-to-provider race. Reopened events preserve their identities/history; terminal cancelled jobs do not auto-requeue for restored recipients. A crash after the external send boundary becomes unknown without automatic replay. Existing overdue alerts outside initial backfill still reconcile independently; omitted never-created periods remain explicitly incomplete. Source failures block pending delivery without false resolution; concurrent evaluations recover through leases, deterministic identities and CAS.
+
+No implementation fixes or new test runs were required. Reused actual evidence: **194 distinct backend passes, 11 frontend passes and successful production build (292 modules)**; one existing Starlette/httpx warning. No required schema/data migration. Trusted email verification, supervised worker deployment, bounded historical backfill, terminal cancellation and frontend integration remain limitations. Rollback must stop workers/disable routine flags, preserve alert/receipt/job/audit history, never replay unknown sends, and retain PR17 medication projections/structured-event guards when rolling back farther.
+
+Only the 17 intended PR18 source/test/example-configuration/documentation files are included. No actual environment files, secrets, patient data, generated artifacts or unrelated references are included. Original checkout remains untouched. No application DB access, real notification, worker activation, PR03 resumption or PR19 work. Next: PR/CI and owner acceptance review; do not merge automatically. Merged roadmap count remains 10/20; PR18 is not counted as merged and no badge award is claimed.
+
+---
+
+## PR18 backend implemented - 2026-12-14
+
+PR17 / GitHub #10 is merged at `50664cb`; merged roadmap count is **10/20**. PR18 backend implementation is ready for owner review in `HealthCopilot_pr18` / `feat/health-alerts`, not committed/published/merged. Unified source-controlled alerts, safe emergency adapter, PR15/PR17 evaluation, recipient read/ack state and a separately activated durable routine worker are implemented. External delivery defaults off; verification provisioning and deployment remain deferred. Frontend integration remains pending PR06-PR11 review.
+
+Evidence: 194 distinct backend passes, 11 frontend passes and successful production build; exact run history, limits and rollback in [PR18_HEALTH_ALERTS.md](PR18_HEALTH_ALERTS.md). No required data migration, notification sending or emergency/AI/hardware changes. Next: owner review and explicit publication approval. PR03 stays on hold; do not start PR19 automatically.
+
+---
+
 ## PR17 finalization - 2026-12-12
 
 Owner approved final review, staging, commit, push and PR creation; merge remains prohibited. Fresh origin/main is `49243c53a35b7d9177bd01786874b8d6a20fb362`, equal to the feature base. Focused review covered category permissions, ownership/current assignments and session revocation, immutable historical dose/schedule snapshots, timezones/boundaries/closure, atomic concurrent reports/corrections, idempotency/BSON capacity, fourth-day policy, stable event identity/correction invalidation, and all medication/medicine-box readers.

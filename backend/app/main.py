@@ -40,6 +40,7 @@ from .schemas import (
     SymptomCreate,
     VitalCreate,
 )
+from .health_alert_api import router as health_alert_router
 from .profiles import router as profile_router
 from .symptom_episodes import router as symptom_episode_router
 from .pain_summaries import router as pain_summary_router
@@ -99,6 +100,7 @@ app.add_middleware(
 
 
 app.include_router(profile_router)
+app.include_router(health_alert_router)
 app.include_router(symptom_episode_router)
 app.include_router(pain_summary_router)
 app.include_router(monitoring_configuration_router)

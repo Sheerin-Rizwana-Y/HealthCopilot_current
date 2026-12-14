@@ -2,6 +2,7 @@
 ROLES = frozenset({"patient", "caregiver", "family_member", "doctor", "admin", "technician"})
 CARE = frozenset({"patient", "caregiver", "family_member", "doctor"})
 PERMISSIONS = {
+    "notifications.read": CARE,
     "personal_medications.write": frozenset({"patient", "family_member"}),
     "prescriptions.write": frozenset({"doctor"}),
     'conditions.report': frozenset({'patient'}),
@@ -26,6 +27,10 @@ PERMISSIONS = {
 PUBLIC_ENDPOINTS = frozenset({"health_check", "login", "register_patient", "accept_invitation",
     "ingest_device_reading", "device_alert_state"})  # Device routes retain their separate token gate.
 ENDPOINT_PERMISSIONS = {
+    **dict.fromkeys(['unified_alerts','unified_alert_detail','unified_alert_history','change_alert_receipt','alert_evaluation_states'], 'medical.read'),
+    **dict.fromkeys(['notification_inbox','notification_unread_count'], 'notifications.read'),
+    **dict.fromkeys(['routine_notification_preferences','update_notification_preferences'], 'self'),
+    'notification_operations':'system',
     "create_personal_medication": "personal_medications.write",
     "create_prescription": "prescriptions.write",
     **dict.fromkeys(["update_medication_record", "change_medication_lifecycle"], "medications.write"),

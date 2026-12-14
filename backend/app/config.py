@@ -30,6 +30,14 @@ def _float(name: str, default: float) -> float:
 
 
 class Settings:
+    # PR18 is opt-in and independent of emergency processing.
+    routine_alert_worker_enabled = _bool("ROUTINE_ALERT_WORKER_ENABLED", False)
+    routine_external_enabled = _bool("ROUTINE_EXTERNAL_ENABLED", False)
+    routine_alert_interval_seconds = max(5, _int("ROUTINE_ALERT_INTERVAL_SECONDS", 60))
+    routine_alert_batch_size = max(1, min(200, _int("ROUTINE_ALERT_BATCH_SIZE", 50)))
+    routine_alert_backfill_days = max(0, min(30, _int("ROUTINE_ALERT_BACKFILL_DAYS", 7)))
+    routine_alert_lease_seconds = max(60, _int("ROUTINE_ALERT_LEASE_SECONDS", 120))
+    routine_alert_max_attempts = max(1, min(10, _int("ROUTINE_ALERT_MAX_ATTEMPTS", 3)))
     app_name = os.getenv("APP_NAME", "Lifora API")
     app_env = os.getenv("APP_ENV", "development")
     api_prefix = os.getenv("API_PREFIX", "/api/v1")

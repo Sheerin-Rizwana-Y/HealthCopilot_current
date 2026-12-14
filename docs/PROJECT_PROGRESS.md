@@ -1,3 +1,31 @@
+## PR18 finalization review - 2026-12-14
+
+Owner authorized final review, intended-file staging, commit, push and PR creation targeting main; merge and deployment remain prohibited. Fresh origin/main remains `50664cb`, the verified PR17 / GitHub #10 merge and PR18 base.
+
+Focused source review found no blocking issue in patient/role/session isolation, emergency independence and separate queues, historical PR15 identities and due/overdue reconciliation, authoritative medication eligibility/correction chains, current recipients, independent receipts, private-note exclusion, CAS claims/leases/send-boundary recovery, durable cursors/partial writes, idempotency or BSON limits. Ordinary registration, profile and preference schemas forbid extra verification fields and cannot establish trusted email verification. Worker and external delivery defaults remain disabled.
+
+Edge-case conclusions: corrections invalidate pending events and defer replacement delivery while a predecessor is processing; final source/recipient checks prevent known invalid/revoked sends, subject to the documented unavoidable validation-to-provider race. Reopened events preserve their identities/history; terminal cancelled jobs do not auto-requeue for restored recipients. A crash after the external send boundary becomes unknown without automatic replay. Existing overdue alerts outside initial backfill still reconcile independently; omitted never-created periods remain explicitly incomplete. Source failures block pending delivery without false resolution; concurrent evaluations recover through leases, deterministic identities and CAS.
+
+No implementation fixes or new test runs were required. Reused actual evidence: **194 distinct backend passes, 11 frontend passes and successful production build (292 modules)**; one existing Starlette/httpx warning. No required schema/data migration. Trusted email verification, supervised worker deployment, bounded historical backfill, terminal cancellation and frontend integration remain limitations. Rollback must stop workers/disable routine flags, preserve alert/receipt/job/audit history, never replay unknown sends, and retain PR17 medication projections/structured-event guards when rolling back farther.
+
+Only the 17 intended PR18 source/test/example-configuration/documentation files are included. No actual environment files, secrets, patient data, generated artifacts or unrelated references are included. Original checkout remains untouched. No application DB access, real notification, worker activation, PR03 resumption or PR19 work. Next: PR/CI and owner acceptance review; do not merge automatically. Merged roadmap count remains 10/20; PR18 is not counted as merged and no badge award is claimed.
+
+---
+
+## PR18 implementation checkpoint - 2026-12-14 (current)
+
+PR17 / GitHub #10 merge verified at freshly fetched origin/main `50664cb` (implementation `258c11c`). **10/20 roadmap features merged**: 01, 02, 04, 05, 12, 13, 14, 15, 16, 17. PR18 is implemented in isolated `HealthCopilot_pr18`, branch `feat/health-alerts`, and remains unstaged/uncommitted/unpublished. Original checkout, owner changes and FAISS snapshots preserved; no production DB, external message, dependency installation, frontend source, AI or hardware modification.
+
+The backend adds safe unified emergency/legacy projections, source-controlled PR15 measurement reminders, authoritative PR17 missed-medication alerts, current-association recipient routing, independent read/acknowledgement state, durable in-app/email jobs with leases/retries/unknown-outcome protection, a default-disabled separate worker, and sanitized operational/evaluation APIs. The existing emergency engine and delivery pipeline remain unchanged. Corrected overlapping medication streaks retain history and suppress duplicate delivery, including when the predecessor is in flight.
+
+Verification: **194 distinct backend cases with passing evidence** (59 PR18 + 135 affected regressions). Combined run 191 passed; audit follow-up 58 passed; final affected delivery/correction run 19 passed/40 deselected. No final failures/skips; one existing Starlette/httpx warning. Initial two fixture failures were corrected. Frontend **11 passes** and **production build passed (292 modules)**, each once. DB-free index plan and OpenAPI succeeded. No required schema/data migration; optional performance indexes only.
+
+Limits: frontend integration pending PR06-PR11; UTC monitoring; bounded historical evaluation/explicit per-source failures; finite audit capacity; no trusted email-verification workflow or activated external delivery; SMTP ambiguity and final validation-to-send race; terminal cancelled jobs do not auto-requeue. Safe rollback stops the worker, preserves histories/jobs, and retains PR17 structured-medication guards. Exact contracts, commands/results and acceptance checklist: [PR18_HEALTH_ALERTS.md](PR18_HEALTH_ALERTS.md).
+
+Next: owner source/handoff review. Approval is required before staging, commit, push, PR or deployment; merge requires separate approval. PR03 remains on hold; PR19 is not started. No PR18 merged-feature or badge claim.
+
+---
+
 ## PR17 finalization - 2026-12-12
 
 Owner approved final review, staging, commit, push and PR creation; merge remains prohibited. Fresh origin/main is `49243c53a35b7d9177bd01786874b8d6a20fb362`, equal to the feature base. Focused review covered category permissions, ownership/current assignments and session revocation, immutable historical dose/schedule snapshots, timezones/boundaries/closure, atomic concurrent reports/corrections, idempotency/BSON capacity, fourth-day policy, stable event identity/correction invalidation, and all medication/medicine-box readers.
