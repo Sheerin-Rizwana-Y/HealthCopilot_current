@@ -1,3 +1,15 @@
+## PR03 resumed implementation - 2026-12-19 (current)
+
+PR18 / GitHub #11 merge verified at fetched origin/main `6173bf9748b9bd26fc9400c404cdcc8cde97f823`. **11/20 roadmap features merged** (01, 02, 04, 05, 12, 13, 14, 15, 16, 17, 18). PR03 is implemented in isolated `HealthCopilot_pr03`, branch `fix/faiss-indexing`, awaiting owner review; unstaged, uncommitted and unpublished. This supersedes earlier PR03-on-hold/PR18-pending checkpoints below. PR19 has not been started.
+
+Validated immutable FAISS generations, atomic pointer publication, current report-registry authorization, patient locks, idempotent worker reconciliation and explicit retrieval/diagnostic states replace unsafe live-pair publication. Legacy stores remain untouched and fail closed pending separately approved conversion. Relative RAG roots now anchor to the project. Existing report upload/view/download/retry and Groq opt-ins are preserved.
+
+Evidence: **132 distinct backend passes**, **11 frontend passes**, successful production build (292 modules), database-free synthetic self-test and OpenAPI generation. Combined backend run 131 passed; final affected run 88 passed including one added case. One existing Starlette/httpx warning; initial corrected failures and exact commands are documented. No production DB, real report/snapshot processing, external AI call, installation, frontend source/model/emergency/PR18-worker change or original-checkout modification.
+
+No required MongoDB migration/new index; additive report fields only. Limits include controlled legacy conversion, single-host storage, local model cache, whole-generation embedding cost, bounded capacity and retained generations. See [PR03_FAISS_RELIABILITY.md](PR03_FAISS_RELIABILITY.md) for contracts, recovery, safe rollback, tests and acceptance. Next: owner review and explicit publication approval; no automatic PR19. PR03 is not counted as merged and no badge award is claimed.
+
+---
+
 ## PR18 finalization review - 2026-12-14
 
 Owner authorized final review, intended-file staging, commit, push and PR creation targeting main; merge and deployment remain prohibited. Fresh origin/main remains `50664cb`, the verified PR17 / GitHub #10 merge and PR18 base.

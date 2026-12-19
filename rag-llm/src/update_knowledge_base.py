@@ -147,68 +147,8 @@ def publish_with_rollback(
         raise
 
 
-@locked_patient
 def update(pdf_arg: str, patient_id: str, force: bool, simulate_failure: bool) -> None:
-    pdf_path, digest = validate_pdf(pdf_arg, patient_id)
-    patient_dir = RAG / "knowledge_base" / "patients" / patient_id
-    extracted_dir = patient_dir / "extracted"
-    index_dir = RAG / "embeddings" / "patients" / patient_id
-    previous_ids = read_existing_ids(extracted_dir)
-
-    if digest in previous_ids and not force and not (index_dir / ".publication-pending").exists():
-        try:
-            chunks, dim = check_index(index_dir, previous_ids)
-        except (FileNotFoundError, KeyError, ValueError, RuntimeError, OSError):
-            print("[Repair] Duplicate extracted report, but index needs rebuilding.")
-        else:
-            print("\nDUPLICATE: report already ingested and indexed; rebuild skipped.")
-            print(f"Reports: {len(previous_ids)} | Chunks: {chunks} | Dimension: {dim}")
-            return
-
-    staging_parent = RAG / ".staging"
-    staging_parent.mkdir(parents=True, exist_ok=True)
-
-    with tempfile.TemporaryDirectory(prefix="kb_", dir=staging_parent) as tmp:
-        stage_root = Path(tmp)
-        stage_patient = stage_root / "rag-llm" / "knowledge_base" / "patients" / patient_id
-        stage_index = stage_root / "rag-llm" / "embeddings" / "patients" / patient_id
-
-        for folder_name in ("extracted", "reports"):
-            production_folder = patient_dir / folder_name
-            if production_folder.exists():
-                shutil.copytree(production_folder, stage_patient / folder_name)
-
-        run_script("ingest_pdf.py", stage_root, "--pdf", str(pdf_path), "--patient-id", patient_id)
-        run_script("chunk_documents.py", stage_root, "--patient-id", patient_id)
-        run_script("build_index.py", stage_root, "--patient-id", patient_id)
-
-        staged_ids = read_existing_ids(stage_patient / "extracted")
-        if staged_ids != (previous_ids | {digest}):
-            raise ValueError("Staging introduced or lost document IDs.")
-        chunks, dimension = check_index(stage_index, staged_ids)
-        print(f"[Verification] Staged {len(staged_ids)} reports / {chunks} chunks / {dimension} dimensions.")
-
-        pdf_name = f"report_{digest[:12]}.pdf"
-        json_name = f"report_{digest[:12]}.json"
-        staged_files = [
-            (stage_patient / "reports" / pdf_name, patient_dir / "reports" / pdf_name),
-            (stage_patient / "extracted" / json_name, extracted_dir / json_name),
-            (stage_patient / "chunks" / "chunks.jsonl", patient_dir / "chunks" / "chunks.jsonl"),
-            (stage_index / "index.faiss", index_dir / "index.faiss"),
-            (stage_index / "metadata.json", index_dir / "metadata.json"),
-        ]
-        pending = index_dir / ".publication-pending"
-        pending.write_text("incomplete", encoding="ascii")
-        publish_with_rollback(staged_files, stage_root / "backups", simulate_failure)
-
-    production_ids = read_existing_ids(extracted_dir)
-    final_chunks, final_dim = check_index(index_dir, production_ids)
-    pending.unlink(missing_ok=True)
-    print("\n--- KNOWLEDGE BASE UPDATE VERIFIED ---")
-    print("Total reports:", len(production_ids))
-    print("FAISS vectors:", final_chunks)
-    print("Vector dimensions:", final_dim)
-    print("Report indexed: YES")
+    raise ValueError('Legacy updater is disabled; use the report worker or an approved legacy import plan.')
 
 
 def main() -> None:

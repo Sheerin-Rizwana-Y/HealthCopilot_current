@@ -135,9 +135,11 @@ def store_report(collection, patient_id, patient, user, file, category="general"
     }
     try:
         write_durable(destination, content)
-        write_durable(sidecar, json.dumps({"patient_id": patient_id, "document_id": digest,
+        extraction_bytes=json.dumps({"patient_id": patient_id, "document_id": digest,
             "original_filename": filename, "stored_report": filename, "page_count": len(pages),
-            "pages": pages}, ensure_ascii=False).encode("utf-8"))
+            "pages": pages}, ensure_ascii=False).encode("utf-8")
+        write_durable(sidecar, extraction_bytes)
+        record['extraction_sha256']=hashlib.sha256(extraction_bytes).hexdigest()
     except Exception:
         # Only this request's newly created files; never existing documents.
         destination.unlink(missing_ok=True)

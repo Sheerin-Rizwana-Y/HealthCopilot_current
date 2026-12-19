@@ -55,7 +55,8 @@ from .services.account_invitations import create_invitation, rotate_invitation, 
 from .services.contact_crypto import decrypt_phone, decrypt_value, encrypt_phone, encrypt_value
 from .services.emergency import acknowledge_event, emergency_monitor_loop, emergency_status, on_reading, resolve_event
 from .services.ml_service import model_status
-from .services.rag_service import answer_question, rag_status
+from .services.rag_service import answer_question, rag_status, ReportRetrievalUnavailable
+from .report_retrieval_api import router as retrieval_router, retrieve_authorized, recheck_sources as recheck_retrieval_sources
 from .services.reports import public_report, store_report, retry_report, report_path
 from .services.seed import seed_demo_data
 
@@ -100,6 +101,7 @@ app.add_middleware(
 
 
 app.include_router(profile_router)
+app.include_router(retrieval_router)
 app.include_router(health_alert_router)
 app.include_router(symptom_episode_router)
 app.include_router(pain_summary_router)
@@ -968,7 +970,13 @@ def explain_patient_context(patient_id: str, payload: ExplainRequest, user: dict
             top_k=payload.top_k,
             symptom_records=symptoms,
             history_records=history,
+            report_retriever=lambda: retrieve_authorized(patient_id,user,payload.question,payload.top_k),
+            revalidate=lambda items: recheck_retrieval_sources(patient_id,user,items),
         )
+    except ReportRetrievalUnavailable as exc:
+        raise HTTPException(status_code=503, detail="Report retrieval is unavailable") from exc
+    except HTTPException:
+        raise
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail="Explanation access is unavailable") from exc
     except (FileNotFoundError, ImportError) as exc:

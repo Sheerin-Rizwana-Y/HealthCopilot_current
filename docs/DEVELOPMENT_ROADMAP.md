@@ -1,3 +1,29 @@
+## PR03 finalization review - 2026-12-19
+
+Fresh origin/main remains `6173bf9748b9bd26fc9400c404cdcc8cde97f823`; PR18 / GitHub #11 remains MERGED. Owner authorized intended-file staging, commit, push and PR targeting main; no automatic merge or PR19.
+
+Focused source review found no blocking issue in atomic publication, immutable index/metadata consistency, patient cross-process locks/concurrent readers, checksums/configuration, current report ownership, path containment, idempotent publication/status reconciliation, authorized previous-generation recovery, retrieval authorization or Groq failure/cloud restrictions. Missing/corrupt pointers fail safely; legacy access is fail-closed; indexed status is distinguished from availability; local-only embedding loading prevents model downloads. Top-k results are candidates, not clinically verified evidence. PR02 upload/view/download/retry remains compatible. No unsafe pickle loading, required MongoDB migration or automatic legacy conversion.
+
+No implementation fixes or new tests were required. Reused evidence: **132 distinct backend passes, 11 frontend passes, successful production build and database-free self-test**; one existing Starlette/httpx warning. Intended manifest is 23 source/test/documentation files; `git diff --check` passed. Original checkout and FAISS snapshots remain untouched; no patient/application DB access, real external requests or sensitive/generated artifacts included.
+
+Docker cleanup remains **unconfirmed**: inspection of only `lifora-pr02-test-api` failed because the Docker Desktop Linux engine pipe was unavailable. Docker was not restarted and no container/volume was removed.
+
+Remaining limits and safe rollback are documented in [PR03_FAISS_RELIABILITY.md](PR03_FAISS_RELIABILITY.md): separately approved legacy conversion; trusted single-host storage; whole-generation embedding and retained-storage costs; cached embeddings/unpinned weight revision; unverified power-loss durability; authorization race; relevance/prompt-injection limitations. Stop report workers before switching, preserve all reports/sidecars/records/generations, retain the authorized reader or disable retrieval/explain/index writing, never run old writers over the new store, and retain PR17/PR18 rollback protections. Next: owner PR/CI acceptance; PR03 is not counted as merged. No badge claim.
+
+---
+
+## PR03 resumed implementation - 2026-12-19 (current)
+
+PR18 / GitHub #11 merge verified at fetched origin/main `6173bf9748b9bd26fc9400c404cdcc8cde97f823`. **11/20 roadmap features merged** (01, 02, 04, 05, 12, 13, 14, 15, 16, 17, 18). PR03 is implemented in isolated `HealthCopilot_pr03`, branch `fix/faiss-indexing`, awaiting owner review; unstaged, uncommitted and unpublished. This supersedes earlier PR03-on-hold/PR18-pending checkpoints below. PR19 has not been started.
+
+Validated immutable FAISS generations, atomic pointer publication, current report-registry authorization, patient locks, idempotent worker reconciliation and explicit retrieval/diagnostic states replace unsafe live-pair publication. Legacy stores remain untouched and fail closed pending separately approved conversion. Relative RAG roots now anchor to the project. Existing report upload/view/download/retry and Groq opt-ins are preserved.
+
+Evidence: **132 distinct backend passes**, **11 frontend passes**, successful production build (292 modules), database-free synthetic self-test and OpenAPI generation. Combined backend run 131 passed; final affected run 88 passed including one added case. One existing Starlette/httpx warning; initial corrected failures and exact commands are documented. No production DB, real report/snapshot processing, external AI call, installation, frontend source/model/emergency/PR18-worker change or original-checkout modification.
+
+No required MongoDB migration/new index; additive report fields only. Limits include controlled legacy conversion, single-host storage, local model cache, whole-generation embedding cost, bounded capacity and retained generations. See [PR03_FAISS_RELIABILITY.md](PR03_FAISS_RELIABILITY.md) for contracts, recovery, safe rollback, tests and acceptance. Next: owner review and explicit publication approval; no automatic PR19. PR03 is not counted as merged and no badge award is claimed.
+
+---
+
 ## PR18 finalization review - 2026-12-14
 
 Owner authorized final review, intended-file staging, commit, push and PR creation targeting main; merge and deployment remain prohibited. Fresh origin/main remains `50664cb`, the verified PR17 / GitHub #10 merge and PR18 base.
