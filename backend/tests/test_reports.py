@@ -230,6 +230,7 @@ def test_real_indexing_persistence_and_incomplete_publication(system, tmp_path, 
     api, db, _ = system
     root = tmp_path / 'rag'
     monkeypatch.setenv('LIFORA_RAG_ROOT', str(root))
+    monkeypatch.setattr(settings,'rag_root',root)
     monkeypatch.setenv('HF_HUB_OFFLINE', '1')
     monkeypatch.setenv('TRANSFORMERS_OFFLINE', '1')
     record = upload(api).json()['report']
@@ -275,24 +276,26 @@ def test_real_indexing_persistence_and_incomplete_publication(system, tmp_path, 
     assert not list(root.rglob('*.pdf'))
     source = Path(__file__).resolve().parents[2] / 'rag-llm' / 'src'
     env = {**os.environ, 'PYTHONPATH': str(source)}
-    code = 'from retrieve import retrieve; rows=retrieve("demo_patient","fictional observation"); assert rows and rows[0]["source_file"]=="sample.pdf"; print("restart retrieval passed")'
-    result = subprocess.run([sys.executable, '-B', '-c', code], env=env, capture_output=True, text=True, timeout=120)
+    import json
+    core=rag_service._load_rag_module("patient_index")
+    refs={stored['report_id']:core.report_ref(stored)}
+    code = 'from retrieve import retrieve; import json,sys; rows=retrieve("demo_patient","fictional observation",authorized_reports=json.loads(sys.argv[1])); assert rows and rows[0]["source_file"]=="sample.pdf"; print("restart retrieval passed")'
+    result = subprocess.run([sys.executable, '-B', '-c', code,json.dumps(refs)], env=env, capture_output=True, text=True, timeout=120)
     assert result.returncode == 0, 'Offline retrieval subprocess failed'
     assert 'restart retrieval passed' in result.stdout
-    builder = rag_service._load_rag_module('build_index')
-    retrieve = rag_service._load_rag_module('retrieve')
-    original_write = builder.faiss.write_index
-    def interrupted(*a, **k):
-        raise OSError('synthetic interrupted publication')
-    monkeypatch.setattr(builder.faiss, 'write_index', interrupted)
-    db.reports.update_one({}, {'$set': {'index_status': 'queued'}})
+    original_write=core.faiss.write_index
+    original_pointer=core.pointer(root,'demo_patient')
+    second=upload(api,pdf_bytes("SYNTHETIC MEDICAL REPORT - TEST ONLY\nPatient: Demo Patient\nFictional second report")).json()['report']
+    def interrupted(*a, **k):raise OSError('synthetic interrupted publication')
+    monkeypatch.setattr(core.faiss,'write_index',interrupted)
     report_worker.process_one(db.reports)
-    assert db.reports.find_one({})['index_status'] == 'failed'
-    with pytest.raises(ValueError, match='publication is incomplete'):
-        retrieve.retrieve('demo_patient', 'fictional observation')
-    monkeypatch.setattr(builder.faiss, 'write_index', original_write)
-    base = f'/api/v1/patients/demo_patient/reports/{record["report_id"]}'
-    assert api.post(base + '/retry').status_code == 200
+    assert db.reports.find_one({'report_id':second['report_id']})['index_status']=='failed'
+    assert core.pointer(root,'demo_patient')==original_pointer
+    assert core.search(root,'demo_patient','fictional observation',3,refs)['items']
+    monkeypatch.setattr(core.faiss,'write_index',original_write)
+    base=f'/api/v1/patients/demo_patient/reports/{second["report_id"]}'
+    assert api.post(base+'/retry').status_code==200
     report_worker.process_one(db.reports)
-    assert db.reports.find_one({})['index_status'] == 'indexed'
-    assert retrieve.retrieve('demo_patient', 'fictional observation')
+    assert db.reports.find_one({'report_id':second['report_id']})['index_status']=='indexed'
+    refs.update({r['report_id']:core.report_ref(r) for r in db.reports.find({})})
+    assert len(core.load(root,'demo_patient',refs)['metadata']['reports'])==2

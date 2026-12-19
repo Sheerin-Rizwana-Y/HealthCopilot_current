@@ -27,6 +27,7 @@ PERMISSIONS = {
 PUBLIC_ENDPOINTS = frozenset({"health_check", "login", "register_patient", "accept_invitation",
     "ingest_device_reading", "device_alert_state"})  # Device routes retain their separate token gate.
 ENDPOINT_PERMISSIONS = {
+    "retrieve_report_evidence": "reports.read", "report_index_status": "reports.read",
     **dict.fromkeys(['unified_alerts','unified_alert_detail','unified_alert_history','change_alert_receipt','alert_evaluation_states'], 'medical.read'),
     **dict.fromkeys(['notification_inbox','notification_unread_count'], 'notifications.read'),
     **dict.fromkeys(['routine_notification_preferences','update_notification_preferences'], 'self'),

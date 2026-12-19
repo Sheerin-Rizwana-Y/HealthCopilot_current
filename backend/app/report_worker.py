@@ -33,7 +33,7 @@ def process_one(collection, indexer=index_report):
         return False
     try:
         path = report_path(record)
-        indexer(path, record["patient_id"], cached_extraction=record.get("extraction_cached", False))
+        result = indexer(path, record["patient_id"], cached_extraction=record.get("extraction_cached", False), report_record=record, collection=collection)
     except Exception as exc:
         code = "file_unavailable" if isinstance(exc, HTTPException) and exc.status_code == 404 else "indexing_failed"
         collection.update_one({"_id": record["_id"], "index_status": "processing"}, {
@@ -43,7 +43,8 @@ def process_one(collection, indexer=index_report):
         logger.warning("Report processing failed (%s)", code)
     else:
         collection.update_one({"_id": record["_id"], "index_status": "processing"}, {
-            "$set": {"index_status": "indexed", "indexed_at": now(), "updated_at": now()},
+            "$set": {"index_status": "indexed", "indexed_at": now(), "updated_at": now(),
+                     **({"index_generation": result["generation_id"]} if isinstance(result, dict) and result.get("generation_id") else {})},
             "$unset": {"error_code": "", "index_error": "", "index_output_tail": ""},
         })
     return True

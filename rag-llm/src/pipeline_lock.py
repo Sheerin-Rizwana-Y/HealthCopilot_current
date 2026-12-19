@@ -7,16 +7,19 @@ from pathlib import Path
 
 from filelock import FileLock
 
-RAG_ROOT = Path(os.getenv("LIFORA_RAG_ROOT", str(Path(__file__).resolve().parents[1]))).resolve()
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+_configured = Path(os.getenv("LIFORA_RAG_ROOT", str(_PROJECT_ROOT / "rag-llm")))
+RAG_ROOT = (_configured if _configured.is_absolute() else _PROJECT_ROOT / _configured).resolve()
 
 
 @lru_cache(maxsize=128)
 def patient_lock(patient_id):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", patient_id):
         raise ValueError("Invalid patient identifier")
-    folder = RAG_ROOT / "embeddings" / "patients" / patient_id
+    from patient_index import folder as patient_folder, safe
+    folder = patient_folder(RAG_ROOT, patient_id)
     folder.mkdir(parents=True, exist_ok=True)
-    return FileLock(str(folder / ".pipeline.lock"), timeout=30)
+    return FileLock(str(safe(folder, ".pipeline.lock")), timeout=30)
 
 
 def locked_patient(function):

@@ -108,7 +108,8 @@ class Settings:
     upload_dir = Path(os.getenv("REPORT_UPLOAD_DIR", str(PROJECT_ROOT / "data" / "uploads"))).resolve()
     report_worker_poll_seconds = max(1, _int("REPORT_WORKER_POLL_SECONDS", 2))
     rag_src_dir = PROJECT_ROOT / "rag-llm" / "src"
-    rag_root = Path(os.getenv("LIFORA_RAG_ROOT", str(PROJECT_ROOT / "rag-llm"))).resolve()
+    _rag_configured = Path(os.getenv("LIFORA_RAG_ROOT", str(PROJECT_ROOT / "rag-llm")))
+    rag_root = (_rag_configured if _rag_configured.is_absolute() else PROJECT_ROOT / _rag_configured).resolve()
     rag_patient_dir = rag_root / "knowledge_base" / "patients"
 
 

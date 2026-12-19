@@ -12,6 +12,10 @@ from pathlib import Path
 
 from ..config import PROJECT_ROOT, settings
 
+class ReportRetrievalUnavailable(RuntimeError):
+    pass
+
+
 def rag_status() -> dict:
     src = settings.rag_src_dir
     expected = ["ingest_pdf.py", "chunk_documents.py", "build_index.py", "retrieve.py", "trusted_reference_rag.py"]
@@ -28,54 +32,33 @@ def rag_status() -> dict:
     }
 
 
-def index_report(pdf_path: Path, patient_id: str, cached_extraction: bool = False) -> dict:
-    """Dedicated worker only. Local stages share a lock with CLI writes and retrieval."""
-    import os
-    from contextlib import redirect_stdout, redirect_stderr
-    from .reports import write_durable
-
-    lock_module = _load_rag_module("pipeline_lock")
-    with lock_module.patient_lock(patient_id):
-        # Suppress third-party diagnostics, paths and document content in this worker process.
-        with open(os.devnull, "w") as sink, redirect_stdout(sink), redirect_stderr(sink):
-            if cached_extraction:
-                sidecar = pdf_path.parent / "extracted.json"
-                extracted = json.loads(sidecar.read_text(encoding="utf-8"))
-                digest = hashlib.sha256(pdf_path.read_bytes()).hexdigest()
-                if extracted.get("patient_id") != patient_id or extracted.get("document_id") != digest:
-                    raise ValueError("Cached extraction mismatch")
-                target = lock_module.RAG_ROOT / "knowledge_base" / "patients" / patient_id / "extracted"
-                target.mkdir(parents=True, exist_ok=True)
-                destination = target / f"report_{digest[:12]}.json"
-                temporary = target / f".{digest}.tmp"
-                # A crashed worker may leave only its temporary publication file.
-                temporary.unlink(missing_ok=True)
-                write_durable(temporary, json.dumps(extracted, ensure_ascii=False).encode("utf-8"))
-                os.replace(temporary, destination)
-            else:
-                _load_rag_module("ingest_pdf").ingest(pdf_path, patient_id)
-            _load_rag_module("chunk_documents").process_patient(patient_id)
-            _load_rag_module("build_index").build_index(patient_id)
-    return {"status": "indexed"}
-
-
-def _is_synthetic_demo_dataset(patient_id: str) -> bool:
-    """Permit cloud LLM calls on the demo profile only if every indexed source is synthetic."""
-    if patient_id != "demo_patient":
-        return False
-    extracted = settings.rag_patient_dir / patient_id / "extracted"
-    files = list(extracted.glob("report_*.json")) if extracted.is_dir() else []
-    if not files:
-        return False
-    for path in files:
-        try:
-            record = json.loads(path.read_text(encoding="utf-8"))
-            text = "\n".join(p.get("text", "") for p in record.get("pages", []))
-            if "SYNTHETIC MEDICAL REPORT - TEST ONLY" not in text or "Patient: Demo Patient" not in text:
-                return False
-        except (OSError, json.JSONDecodeError, AttributeError, TypeError):
-            return False
-    return True
+def index_report(pdf_path: Path, patient_id: str, cached_extraction: bool = False, *, report_record=None, collection=None) -> dict:
+    """Trusted durable worker job only; never accepts arbitrary filesystem provenance."""
+    from .reports import report_path
+    from .report_retrieval import registry
+    core=_load_rag_module('patient_index')
+    if report_record is None or collection is None:raise core.IndexUnavailable('trusted_job_required')
+    current=collection.find_one({'_id':report_record['_id'],'patient_id':patient_id,'report_id':report_record['report_id']})
+    if current is None or not collection.database.patients.find_one({'patient_id':patient_id}):raise core.IndexUnavailable('source_access_changed')
+    path=report_path(current)
+    if path!=pdf_path.resolve() or hashlib.sha256(path.read_bytes()).hexdigest()!=current.get('sha256'):
+        raise core.IndexUnavailable('report_content_changed')
+    def extract():
+        sidecar=path.parent/'extracted.json'
+        if cached_extraction and current.get('extraction_sha256'):
+            if sidecar.resolve()!=sidecar:raise core.IndexUnavailable('unsafe_storage')
+            data=sidecar.read_bytes()
+            if hashlib.sha256(data).hexdigest()!=current['extraction_sha256']:raise core.IndexUnavailable('extraction_mismatch')
+            return json.loads(data)
+        # Legacy cache has no integrity hash: extract from the verified uploaded PDF.
+        import pymupdf
+        from .reports import _pdf_parse_lock
+        with _pdf_parse_lock, pymupdf.open(path) as document:
+            if document.needs_pass:raise core.IndexUnavailable('extraction_failed')
+            pages=[{'page':i+1,'text':page.get_text('text',sort=True).strip()} for i,page in enumerate(document)]
+        return {'patient_id':patient_id,'document_id':current['sha256'],'pages':pages}
+    result=core.add_report(settings.rag_root,patient_id,current,extract,lambda:registry(collection,patient_id)[0])
+    return {'status':'indexed',**result}
 
 
 def _load_rag_module(name: str):
@@ -88,7 +71,7 @@ def _load_rag_module(name: str):
 @lru_cache(maxsize=2)
 def _embedding_model(model_name: str):
     from sentence_transformers import SentenceTransformer
-    return SentenceTransformer(model_name)
+    return SentenceTransformer(model_name, local_files_only=True)
 
 
 def _search_trusted_references(question: str, top_k: int = 2) -> list[dict]:
@@ -158,6 +141,8 @@ def answer_question(
     top_k: int = 3,
     symptom_records: list[dict] | None = None,
     history_records: list[dict] | None = None,
+    report_retriever=None,
+    revalidate=None,
 ) -> dict:
     """Patient RAG + separately indexed trusted references + caregiver context -> Groq explanation."""
     if not settings.allow_cloud_llm:
@@ -165,23 +150,20 @@ def answer_question(
     if not settings.groq_api_key:
         raise RuntimeError("GROQ_API_KEY is not configured in the project-root .env file.")
 
-    synthetic = _is_synthetic_demo_dataset(patient_id)
-    if not synthetic and not settings.allow_real_data_to_cloud_llm:
-        raise PermissionError(
-            "Cloud LLM calls are restricted to the verified synthetic demo dataset. "
-            "Real patient data is blocked by ALLOW_REAL_DATA_TO_CLOUD_LLM=false."
-        )
-
-    retrieve_module = _load_rag_module("retrieve")
+    if report_retriever is None:raise ReportRetrievalUnavailable('Authorized report retrieval required')
     started = time.perf_counter()
-    retrieved = retrieve_module.retrieve(patient_id=patient_id, query=question, top_k=top_k)
-    if not retrieved:
-        raise ValueError("No patient-report passages were retrieved; no LLM request was sent.")
+    retrieval=report_retriever()
+    if retrieval['state']!='success' or not retrieval['items']:
+        raise ReportRetrievalUnavailable('Patient report evidence unavailable')
+    if not retrieval.get('synthetic_verified') and not settings.allow_real_data_to_cloud_llm:
+        raise PermissionError('Real patient data cloud transmission is disabled')
+    retrieved=retrieval['items']
 
     patient_sources = []
     for item in retrieved:
         patient_sources.append({
             "citation": f"[P{len(patient_sources) + 1}]",
+            "report_id": item["report_id"], "chunk_id": item["chunk_id"], "generation_id": item["generation_id"],
             "file": item.get("source_file") or item.get("file") or "Unknown report",
             "page": item.get("page", "unknown"),
             "similarity": item.get("similarity", item.get("score")),
@@ -193,7 +175,7 @@ def answer_question(
         reference_index_status = "ready"
     except (FileNotFoundError, ValueError, ImportError, OSError) as exc:
         references = []
-        reference_index_status = f"unavailable: {exc}"
+        reference_index_status = "unavailable"
 
     symptoms = []
     for record in (symptom_records or [])[:10]:
@@ -248,6 +230,7 @@ def answer_question(
         + "\n\nAnswer in at most 250 words. Cite sources using only the exact labels provided."
     )
 
+    if revalidate is not None:revalidate(retrieved)
     from groq import Groq
     client = Groq(api_key=settings.groq_api_key, timeout=35.0, max_retries=1)
     response = client.chat.completions.create(
@@ -259,6 +242,7 @@ def answer_question(
             {"role": "user", "content": user_prompt},
         ],
     )
+    if revalidate is not None:revalidate(retrieved)
     choice = response.choices[0]
     answer = (choice.message.content or "").strip()
     if not answer:

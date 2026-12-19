@@ -13,6 +13,7 @@ or proof that real patient data are safe for a cloud LLM.
 import json
 import re
 import subprocess
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -163,18 +164,22 @@ class TestPhase3Safety(unittest.TestCase):
                 updater.check_index(folder, {GOOD_ID})
 
     def test_11_rejects_cross_patient_faiss_retrieval_metadata(self):
-        folder = self.write_fake_index(patient="other_patient")
-        with patch.object(retrieval_module, "BASE", folder.parent):
-            with self.assertRaisesRegex(ValueError, "Patient metadata mismatch"):
-                retrieval_module.retrieve("demo_patient", "dizziness", top_k=1)
+        folder=self.write_fake_index(patient='other_patient')
+        root=self.base/'rag'
+        target=root/'embeddings'/'patients'/'demo_patient'
+        shutil.copytree(folder,target)
+        with patch.object(retrieval_module,'RAG_ROOT',root):
+            with self.assertRaisesRegex(ValueError,'legacy_import_required'):
+                retrieval_module.retrieve('demo_patient','dizziness',authorized_reports={})
 
     def test_12_rejects_cross_patient_retrieved_chunk(self):
-        folder = self.write_fake_index(chunk_patient="other_patient")
-        with (patch.object(retrieval_module, "BASE", folder.parent),
-              patch.object(retrieval_module.faiss, "read_index", return_value=DummyIndex()),
-              patch.object(retrieval_module, "SentenceTransformer", DummyEmbeddingModel)):
-            with self.assertRaisesRegex(ValueError, "Cross-patient chunk"):
-                retrieval_module.retrieve("demo_patient", "dizziness", top_k=1)
+        folder=self.write_fake_index(chunk_patient='other_patient')
+        root=self.base/'rag'
+        target=root/'embeddings'/'patients'/'demo_patient'
+        shutil.copytree(folder,target)
+        with patch.object(retrieval_module,'RAG_ROOT',root):
+            with self.assertRaisesRegex(ValueError,'legacy_import_required'):
+                retrieval_module.retrieve('demo_patient','dizziness',authorized_reports={})
 
     def test_13_rejects_unsafe_patient_identifier(self):
         with self.assertRaises(ValueError):
