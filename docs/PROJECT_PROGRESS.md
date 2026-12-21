@@ -1,3 +1,27 @@
+## PR19 finalization review - 2026-12-21
+
+Owner approved intended-file staging, commit, push and a PR targeting main; merge and deployment remain prohibited. Fresh origin/main is `828cef3805ff36fb36d842501e180d26736a621c`; PR03/#12 and PR18/#11 remain MERGED. Focused review found no blocking issue and required no implementation fixes. Current role/session/patient checks, source-filtered clinical notes, authorized PR03 retrieval, bounded coverage, before/after-provider revalidation, strict citation IDs, untrusted evidence separation, cloud flags and the legacy clinical-context guard remain enforced. Prompt instructions and citation checks do not establish semantic or clinical correctness; the documented cross-system revocation race remains.
+
+Both saved fall-model files are byte-identical to reviewed tracked main versions and match their fixed digest pins. CNN-LSTM is one classifier; RF is independent; RAG is separate; no trained fusion or ensemble is claimed. Both fall inputs require 400 samples at 200 Hz, six physical-unit motion channels. Training preprocessing parity, numeric/nonfinite handling, fixed artifacts, default-disabled no-load behavior and sanitized failure states were reviewed. No physiological/subjective inputs feed these classifiers. Model execution is bounded per process but has resource-contention risk and no hard inference-kill timeout. Emergency rules and routine notification processing remain independent and unchanged.
+
+Reused unchanged-code evidence: **408 distinct backend passes, 11 frontend passes, successful production build, actual saved RF/CNN-LSTM inference and actual offline MiniLM embedding**. No tests rerun; one existing backend Starlette/httpx warning remains. Prior synthetic MongoDB shutdown is confirmed evidence; Docker was not restarted during finalization. Exact 16-file manifest and `git diff --check` verified; no actual environment files, records, snapshots, credentials, generated artifacts or unrelated owner changes are included. Original checkout and research artifacts remain preserved.
+
+No MongoDB migration, new clinical collection or automatic legacy conversion. Research limitations remain: absent raw/prepared evaluation data and aligned baseline/enhanced protocol; CNN-LSTM README provenance discrepancy and title omission of LSTM; unverified target sampling/placement/calibration; no accuracy/improvement claim from synthetic inference; pending relevance/prompt-injection evaluation, dependency reproducibility and model-cache provisioning. Rollback disables research/cloud flags and drains affected API processes while preserving clinical data/uploads/generations/artifacts and PR03 authorization, PR17 guards and PR18 notification rollback protections. No actual provider request or production activation. Next: PR/CI and owner acceptance; PR19 is not counted as merged, no badge claim, and PR20 is not started.
+
+---
+
+## PR19 implementation - 2026-12-21 (current)
+
+PR03 / GitHub #12 and PR18 / GitHub #11 are verified merged; base origin/main is `828cef3805ff36fb36d842501e180d26736a621c`. **12/20 roadmap features merged** (01, 02, 03, 04, 05, 12, 13, 14, 15, 16, 17, 18). PR19 is implemented in isolated `HealthCopilot_pr19`, branch `feat/ai-integration`, and remains unstaged, uncommitted and unpublished. This checkpoint supersedes earlier PR03-pending and PR19-not-started entries.
+
+Added bounded, patient-authorized context from PR03 and PR12-PR18, source-version/correction/private-note revalidation before and after optional Groq execution, explicit evidence/provider availability, and default-disabled fixed-contract research inference. Actual saved Random Forest and CNN-LSTM artifacts loaded and inferred on synthetic input; cached MiniLM produced a finite 384-dimensional embedding offline. CNN and LSTM form one classifier; RF is independent, with no fusion or emergency connection. Existing artifact/training documentation disagrees about SisFall provenance; no new accuracy or clinical improvement claim is made.
+
+Final verification: **408 distinct backend passes** (403 regression passes plus five new cases in the final 72-test affected run), no remaining failures/skips, one existing Starlette/httpx warning per run. Commands and evidence are recorded in [PR19_AI_INTEGRATION.md](PR19_AI_INTEGRATION.md), alongside exact commands, corrected test failures, actual model evidence and limitations. Frontend compatibility: 11 tests passed and production build passed (292 modules); no UI source changes. Original environment/dependencies reused. No production data, original FAISS access, external AI requests, installations, training, notification activation or original-checkout edits.
+
+No required MongoDB migration or automatic legacy FAISS conversion. Remaining acceptance blockers: approved evaluation data and a valid same-input/same-outcome threshold comparison protocol; target-device contract validation; clinical/relevance/prompt-injection evaluation; frontend integration. Research execution has bounded concurrency but no hard process-kill timeout. Next: owner review and explicit finalization/publication approval. PR19 is not counted as merged, no badge claim, and PR20 has not started. Preserve PR03/PR17/PR18 rollback boundaries.
+
+---
+
 ## PR03 finalization review - 2026-12-19
 
 Fresh origin/main remains `6173bf9748b9bd26fc9400c404cdcc8cde97f823`; PR18 / GitHub #11 remains MERGED. Owner authorized intended-file staging, commit, push and PR targeting main; no automatic merge or PR19.

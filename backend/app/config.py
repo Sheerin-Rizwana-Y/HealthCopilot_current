@@ -30,6 +30,7 @@ def _float(name: str, default: float) -> float:
 
 
 class Settings:
+    research_inference_enabled = _bool('RESEARCH_INFERENCE_ENABLED', False)
     # PR18 is opt-in and independent of emergency processing.
     routine_alert_worker_enabled = _bool("ROUTINE_ALERT_WORKER_ENABLED", False)
     routine_external_enabled = _bool("ROUTINE_EXTERNAL_ENABLED", False)
