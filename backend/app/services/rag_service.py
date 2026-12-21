@@ -157,6 +157,9 @@ def answer_question(
         raise ReportRetrievalUnavailable('Patient report evidence unavailable')
     if not retrieval.get('synthetic_verified') and not settings.allow_real_data_to_cloud_llm:
         raise PermissionError('Real patient data cloud transmission is disabled')
+    if (symptom_records or history_records) and not settings.allow_real_data_to_cloud_llm:
+        # Report text markers cannot establish that separate legacy clinical context is synthetic.
+        raise PermissionError('Clinical context cloud transmission is disabled')
     retrieved=retrieval['items']
 
     patient_sources = []
@@ -202,11 +205,14 @@ def answer_question(
     evidence = {
         "patient_id": patient_id,
         "patient_reports": patient_sources,
+        "report_retrieval": {k:retrieval.get(k) for k in ('state','generation_id','recovered','membership_complete','missing_indexed_report_ids')},
         "medical_references": references,
         "caregiver_symptoms": symptoms,
         "caregiver_history": history,
         "limitations": [
             "This is an explanation prototype, not a diagnosis or treatment recommendation.",
+            "Retrieved top-k matches are candidates, not clinically verified relevance or confidence probabilities.",
+            "Recovered or incomplete report membership limits evidence coverage; missing evidence is unknown.",
             "A matching symptom name does not prove recurrence, persistence, or a shared episode.",
             "Report dates are document dates, not necessarily symptom-onset dates.",
             "Caregiver-entered symptoms and history are not independently verified.",

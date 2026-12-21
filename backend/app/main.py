@@ -100,6 +100,8 @@ app.add_middleware(
 )
 
 
+from .ai_api import router as ai_router
+app.include_router(ai_router)
 app.include_router(profile_router)
 app.include_router(retrieval_router)
 app.include_router(health_alert_router)
@@ -963,6 +965,13 @@ def explain_patient_context(patient_id: str, payload: ExplainRequest, user: dict
     get_patient_or_404(patient_id, user)
     symptoms = list(db.symptoms.find({"patient_id": patient_id}).sort("onset_at", DESCENDING).limit(10))
     history = list(db.history.find({"patient_id": patient_id}).sort("created_at", DESCENDING).limit(10))
+    def revalidate_explanation(items):
+        recheck_retrieval_sources(patient_id,user,items)
+        # Legacy observations also need fresh source checks, not just report citations.
+        for collection, rows in [(db.symptoms,symptoms),(db.history,history)]:
+            for row in rows:
+                if collection.find_one({'_id':row['_id'],'patient_id':patient_id}) != row:
+                    raise HTTPException(409, "Explanation evidence changed; request a fresh explanation")
     try:
         result = answer_question(
             patient_id=patient_id,
@@ -971,7 +980,7 @@ def explain_patient_context(patient_id: str, payload: ExplainRequest, user: dict
             symptom_records=symptoms,
             history_records=history,
             report_retriever=lambda: retrieve_authorized(patient_id,user,payload.question,payload.top_k),
-            revalidate=lambda items: recheck_retrieval_sources(patient_id,user,items),
+            revalidate=revalidate_explanation,
         )
     except ReportRetrievalUnavailable as exc:
         raise HTTPException(status_code=503, detail="Report retrieval is unavailable") from exc

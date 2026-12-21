@@ -5,12 +5,14 @@ from ..config import PROJECT_ROOT
 
 def model_status() -> dict:
     """Do not guess feature schemas or activate unvalidated experimental models."""
+    from .research_models import diagnostics
     model_dir = PROJECT_ROOT / "models"
     artifacts = sorted(str(p.relative_to(PROJECT_ROOT)) for p in model_dir.glob("**/*") if p.is_file()) if model_dir.exists() else []
     return {
+        "research_components": diagnostics(),
         "fall_detection": {
-            "status": "not_connected",
-            "reason": "The artifact path and exact feature-preprocessing schema must be confirmed before inference is wired into the API.",
+            "status": "research_only",
+            "reason": "Fixed-contract research adapter is available but disabled by default; never drives emergency alerts.",
         },
         "vitals_model": {
             "status": "disabled",
