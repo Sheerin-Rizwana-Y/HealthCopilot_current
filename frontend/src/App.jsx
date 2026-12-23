@@ -1,24 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { api, formatDate } from './api.js';
+import { api, formatDate, beginProtectedScope } from './api.js';
+import AppShell from './AppShell.jsx';
+import { resolveDestination } from './navigation.js';
 import AuthGate from './AuthGate.jsx';
 import AdminUsers from './AdminUsers.jsx';
 import ProfileCompletion from './ProfileCompletion.jsx';
 import ProfilePage from './ProfilePage.jsx';
 import ReportsPanel from './ReportsPanel.jsx';
 import { can, canOpenTab } from './permissions.js';
-
-const TABS = [
-  ['overview', 'Overview'],
-  ['symptoms', 'Symptoms'],
-  ['reports', 'Medical reports'],
-  ['history', 'History & medicines'],
-  ['emergency', 'Emergency response'],
-  ['users', 'User management'],
-  ['security', 'Profile & settings'],
-  ['system', 'System status'],
-];
 
 function Icon({ children }) {
   return <span className="icon" aria-hidden="true">{children}</span>;
@@ -35,12 +26,20 @@ function Empty({ title, detail }) {
 const blankEmergencyContacts = () => [1, 2, 3].map((priority) => ({ name: '', relationship: priority === 1 ? 'primary caregiver' : 'caregiver', phone: '', priority }));
 
 export default function App() {
-  const [scope, setScope] = useState({ patient: '', generation: 0 });
-  return <Session key={scope.generation} preferredPatient={scope.patient}
-    onSwitch={(patient) => setScope((current) => ({ patient, generation: current.generation + 1 }))} />;
+  const [scope, setScope] = useState({ patient: '', generation: 0, blocked: [], noAuto: false, message: '' });
+  function switchScope(patient, options = {}) {
+    setScope((current) => ({
+      patient, generation: current.generation + 1,
+      blocked: options.reset ? [] : [...new Set([...current.blocked, ...(options.denied ? [options.denied] : [])])],
+      noAuto: options.reset ? false : options.denied ? true : patient === '',
+      message: options.message || '',
+    }));
+  }
+  return <Session key={scope.generation} preferredPatient={scope.patient} blockedPatients={scope.blocked}
+    noAuto={scope.noAuto} scopeMessage={scope.message} onSwitch={switchScope} />;
 }
 
-function Session({ preferredPatient, onSwitch }) {
+function Session({ preferredPatient, blockedPatients, noAuto, scopeMessage, onSwitch }) {
   const [token, setToken] = useState(() => localStorage.getItem('lifora_token') || '');
   const [user, setUser] = useState(null);
   const [loginBusy, setLoginBusy] = useState(false);
@@ -49,9 +48,42 @@ function Session({ preferredPatient, onSwitch }) {
   const [patients, setPatients] = useState([]);
   const [patientId, setPatientId] = useState('');
   const [tab, setTab] = useState('overview');
+  const [patientLoad, setPatientLoad] = useState('loading');
+  const scopeRef = useRef(null);
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    const scope = token ? beginProtectedScope(token) : null;
+    scopeRef.current = scope;
+    return () => { mounted.current = false; scope?.dispose(); };
+  }, [token]);
+  function switchPatient(patient, options) {
+    scopeRef.current?.dispose();
+    onSwitch(patient, options);
+  }
+  function navigate(destination) {
+    if (!canOpenTab(user?.role, destination)) { setNavigationError('This page is not available for your role.'); return; }
+    setNavigationError('');
+    setTab(destination);
+    window.history.pushState({}, '', window.location.pathname + window.location.search + '#' + destination);
+  }
+  useEffect(() => {
+    if (!user) return;
+    function followLocation() {
+      const requested = window.location.hash.slice(1);
+      const next = resolveDestination(user.role, requested);
+      setNavigationError(requested && next !== requested ? 'This page is not available for your role.' : '');
+      setTab(next);
+    }
+    window.addEventListener('hashchange', followLocation);
+    window.addEventListener('popstate', followLocation);
+    return () => { window.removeEventListener('hashchange', followLocation); window.removeEventListener('popstate', followLocation); };
+  }, [user?.role]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [navigationError, setNavigationError] = useState('');
+  const [deniedPages, setDeniedPages] = useState([]);
   const [dashboard, setDashboard] = useState(null);
   const [vitals, setVitals] = useState([]);
   const [symptoms, setSymptoms] = useState([]);
@@ -66,6 +98,7 @@ function Session({ preferredPatient, onSwitch }) {
   const [historyForm, setHistoryForm] = useState({ category: 'condition', name: '', details: '', reported_on: new Date().toISOString().slice(0, 10) });
   const [medicationForm, setMedicationForm] = useState({ name: '', dosage_text: 'Not recorded', schedule_text: 'Not recorded', notes: '' });
   const [emergencyData, setEmergencyData] = useState(null);
+  const [emergencyLoad, setEmergencyLoad] = useState('loading');
   const [emergencyEvents, setEmergencyEvents] = useState([]);
   const [emergencyContacts, setEmergencyContacts] = useState([]);
   const [contactForm, setContactForm] = useState(blankEmergencyContacts);
@@ -78,7 +111,6 @@ function Session({ preferredPatient, onSwitch }) {
 
   const selectedPatient = useMemo(() => patients.find((p) => p.patient_id === patientId), [patients, patientId]);
   const allowed = (permission) => can(user?.role, permission);
-  const visibleTabs = TABS.filter(([key]) => canOpenTab(user?.role, key));
   const activeEmergencyEvent = emergencyData?.active_events?.[0] || null;
   const activeAlarmKey = activeEmergencyEvent
     ? `${activeEmergencyEvent.event_id}:${activeEmergencyEvent.state}:${activeEmergencyEvent.local_alarm_state}:${activeEmergencyEvent.severity}`
@@ -95,7 +127,7 @@ function Session({ preferredPatient, onSwitch }) {
       paths.map((path) => api(path, { token: authToken })),
     );
     setDashboard(dash); setVitals(vitalRows); setSymptoms(symptomRows);
-    setHistory(historyRows); setMedications(medRows); setAlerts(alertRows);
+    setHistory(historyRows); setMedications(medRows); setAlerts(alertRows); setPatientLoad('ready');
   }, [patientId, token]);
 
   const refreshEmergencySnapshot = useCallback(async (id = patientId, authToken = token) => {
@@ -105,7 +137,7 @@ function Session({ preferredPatient, onSwitch }) {
       api(`/patients/${id}/emergency-events?limit=50`, { token: authToken }),
     ]);
     setEmergencyData(snapshot);
-    setEmergencyEvents(events);
+    setEmergencyEvents(events); setEmergencyLoad('ready');
   }, [patientId, token]);
 
   const loadEmergencyContacts = useCallback(async (id = patientId, authToken = token) => {
@@ -131,9 +163,9 @@ function Session({ preferredPatient, onSwitch }) {
           api(`/patients/${patientId}/emergency`, { token }),
           api(`/patients/${patientId}/emergency-events?limit=50`, { token }),
         ]);
-        if (!cancelled) { setEmergencyData(snapshot); setEmergencyEvents(events); }
+        if (!cancelled) { setEmergencyData(snapshot); setEmergencyEvents(events); setEmergencyLoad('ready'); }
       } catch (e) {
-        if (!cancelled) setContactError((current) => current || `Emergency status could not refresh: ${e.message}`);
+        if (!cancelled) { setEmergencyLoad('error'); setContactError((current) => current || `Emergency status could not refresh: ${e.message}`); }
       }
     }
     pollEmergency();
@@ -174,11 +206,16 @@ function Session({ preferredPatient, onSwitch }) {
       try {
         const [me, patientRows] = await Promise.all([api('/auth/me', { token }), api('/patients', { token })]);
         if (cancelled) return;
-        setUser(me); setPatients(patientRows);
-        setPatientId(can(me.role, 'medical') ? (patientRows.some((p) => p.patient_id === preferredPatient) ? preferredPatient : patientRows[0]?.patient_id || '') : '');
-        setTab(canOpenTab(me.role, 'overview') ? 'overview' : 'security');
+        if (!can(me.role, 'self')) { signOut(); return; }
+        const authorizedPatients = patientRows.filter((p) => !blockedPatients.includes(p.patient_id));
+        setUser(me); setPatients(authorizedPatients);
+        setPatientId(can(me.role, 'medical') ? (authorizedPatients.some((p) => p.patient_id === preferredPatient) ? preferredPatient : noAuto ? '' : authorizedPatients[0]?.patient_id || '') : '');
+        const requested = window.location.hash.slice(1);
+        const destination = resolveDestination(me.role, requested);
+        setTab(destination);
+        if (requested && requested !== destination) setNavigationError('This page is not available for your role.');
       } catch (e) {
-        signOut();
+        if (!cancelled && e.name !== 'AbortError') signOut();
       }
     }
     bootstrap();
@@ -189,7 +226,7 @@ function Session({ preferredPatient, onSwitch }) {
     if (!token || !patientId) return;
     let cancelled = false;
     setBusy(true);
-    refreshPatientData(patientId, token).catch((e) => { if (!cancelled) setError(e.message); }).finally(() => { if (!cancelled) setBusy(false); });
+    refreshPatientData(patientId, token).catch((e) => { if (!cancelled && e.name !== 'AbortError') { setError(e.message); setPatientLoad('error'); } }).finally(() => { if (!cancelled) setBusy(false); });
     return () => { cancelled = true; };
   }, [token, patientId, refreshPatientData]);
 
@@ -197,6 +234,7 @@ function Session({ preferredPatient, onSwitch }) {
     setLoginBusy(true); setLoginError(''); setLoginNotice(''); sessionStorage.removeItem('lifora_access_notice');
     try {
       const result = await api('/auth/login', { method: 'POST', body: { username, password } });
+      if (!mounted.current) return;
       localStorage.setItem('lifora_token', result.access_token);
       setToken(result.access_token); setUser(result.user); setLoginError('');
     } catch (e) { setLoginError(e.message); }
@@ -204,7 +242,9 @@ function Session({ preferredPatient, onSwitch }) {
   }
 
   function signOut() {
-    onSwitch('');
+    scopeRef.current?.dispose();
+    window.history.replaceState({}, '', window.location.pathname);
+    onSwitch('', { reset: true });
     setLoginNotice('');
     localStorage.removeItem('lifora_token'); setToken(''); setUser(null); setPatients([]); setPatientId('');
     setDashboard(null); setExplanation(null); setTab('overview'); setNotice(''); setError(''); setEmergencyData(null); setEmergencyEvents([]); setEmergencyContacts([]); setAudioEnabled(false);
@@ -338,12 +378,26 @@ function Session({ preferredPatient, onSwitch }) {
       }
     };
     const accountChanged = (event) => {
-      if (event.key === 'lifora_token' && event.newValue !== token) onSwitch('');
+      if (event.key === 'lifora_token' && event.newValue !== token) { window.history.replaceState({}, '', window.location.pathname); switchPatient('', { reset: true }); }
     };
+    const denied = (event) => {
+      if (event.detail.token !== token) return;
+      if (event.detail.patientId) {
+        switchPatient('', { denied: event.detail.patientId, message: 'Access to that patient is no longer available. Choose another authorized patient or open your profile.' });
+      } else {
+        // Clear only the denied non-patient destination; retain unrelated patient data/session.
+        const page = event.detail.path.startsWith('/profile') ? 'security' : event.detail.path.startsWith('/admin/') ? 'users' : event.detail.path.startsWith('/system/') ? 'system' : null;
+        if (page) setDeniedPages((pages) => [...new Set([...pages, page])]);
+        if (page === 'system') setSystem(null);
+        setNavigationError('Access to the requested information was denied. Your other authorized pages remain available.');
+      }
+    };
+    window.addEventListener('lifora-scope-denied', denied);
     window.addEventListener('lifora-access-denied', revoke);
     window.addEventListener('storage', accountChanged);
     return () => {
       window.removeEventListener('lifora-access-denied', revoke);
+      window.removeEventListener('lifora-scope-denied', denied);
       window.removeEventListener('storage', accountChanged);
     };
   }, [token]);
@@ -352,6 +406,7 @@ function Session({ preferredPatient, onSwitch }) {
   if (!token) return <AuthGate
     onLogin={handleLogin}
     onAuthenticated={(result) => {
+      if (!mounted.current) return;
       localStorage.setItem('lifora_token', result.access_token);
       setToken(result.access_token);
       setUser(result.user);
@@ -368,32 +423,26 @@ function Session({ preferredPatient, onSwitch }) {
   const openAlerts = alerts.filter((item) => !item.acknowledged);
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand-row"><div className="brand-mark small">L</div><div><strong>Lifora</strong><span>{(user?.role || 'care').replaceAll('_', ' ')} workspace</span></div></div>
-        <div className="side-caption">WORKSPACE</div>
-        {allowed('selectPatient') && <div className="patient-select-wrap"><label htmlFor="patient-select">Patient profile</label><select id="patient-select" value={patientId} onChange={(e) => onSwitch(e.target.value)}>{patients.map((p) => <option key={p.patient_id} value={p.patient_id}>{p.display_name} · {p.patient_id}</option>)}</select></div>}
-        <nav className="side-nav">{visibleTabs.map(([key, label], index) => <button key={key} className={tab === key ? 'nav-item active' : 'nav-item'} onClick={() => setTab(key)}><span className="nav-number">0{index + 1}</span>{label}{tab === key && <span className="nav-arrow">↗</span>}</button>)}</nav>
-        <div className="sidebar-bottom"><div className="privacy-chip"><span className="status-dot" /><div><strong>Local prototype</strong><small>Demo data only</small></div></div><button className="signout" onClick={signOut}><Icon>↗</Icon> Sign out</button></div>
-      </aside>
-
-      <main className="main-area">
-        <header className="topbar"><div><p className="eyebrow">LIFORA / {(user?.role || 'care').replaceAll('_', ' ').toUpperCase()} PORTAL</p><h1>{TABS.find(([key]) => key === tab)?.[1] || 'Overview'}</h1></div><div className="topbar-right"><span className="connection-pill"><span className="status-dot" /> API session active</span><div className="avatar">{(user?.username || 'C').slice(0, 1).toUpperCase()}</div><div className="user-meta"><strong>{user?.username || 'Caregiver'}</strong><span>{user?.role || 'caregiver'}</span></div></div></header>
-
-        {activeEmergencyEvent && activeEmergencyEvent.local_alarm_state === 'active' && <div className={`emergency-global-banner ${activeEmergencyEvent.severity === 'critical' ? 'critical' : 'warning'}`} role="alert"><div><strong>{activeEmergencyEvent.severity === 'critical' ? 'CRITICAL EMERGENCY ALERT' : 'HEALTH WARNING'}</strong><span>{activeEmergencyEvent.event_type.replaceAll('_', ' ')} · {activeEmergencyEvent.reasons?.[0] || 'Review the active event.'}</span></div><button className="secondary small-button" onClick={() => setTab('emergency')}>Review alert</button>{!audioEnabled && <button className="primary small-button" onClick={enableBrowserAlarm}>Enable sound</button>}</div>}
+    <AppShell user={user} tab={tab} onNavigate={navigate} patients={patients} patientId={patientId} onPatientChange={switchPatient} onLogout={signOut}>
+        {navigationError && <p className="scope-status" role="alert">{navigationError}</p>}
+        {deniedPages.includes(tab) && <p className="scope-status" role="alert">This page is unavailable because access was denied.</p>}
+        {scopeMessage && <p className="scope-status" role="status">{scopeMessage}</p>}
+        {can(user.role, 'medical') && !patientId && <p className="scope-status" role="status">No patient selected. Choose an authorized patient when available. Your profile remains accessible.</p>}
+        {patientId && ['overview', 'symptoms', 'history'].includes(tab) && patientLoad !== 'ready' && <p className="scope-status" role="status">{patientLoad === 'error' ? 'Patient information is unavailable. No empty or normal state is inferred.' : 'Loading authorized patient information...'}</p>}
+        {activeEmergencyEvent && activeEmergencyEvent.local_alarm_state === 'active' && <div className={`emergency-global-banner ${activeEmergencyEvent.severity === 'critical' ? 'critical' : 'warning'}`} role="alert"><div><strong>{activeEmergencyEvent.severity === 'critical' ? 'CRITICAL EMERGENCY ALERT' : 'HEALTH WARNING'}</strong><span>{activeEmergencyEvent.event_type.replaceAll('_', ' ')} · {activeEmergencyEvent.reasons?.[0] || 'Review the active event.'}</span></div><button className="secondary small-button" onClick={() => navigate('emergency')}>Review alert</button>{!audioEnabled && <button className="primary small-button" onClick={enableBrowserAlarm}>Enable sound</button>}</div>}
         {error && <div className="banner error-banner"><Icon>!</Icon><span>{error}</span><button onClick={() => setError('')}>×</button></div>}
         {notice && <div className="banner success-banner"><Icon>✓</Icon><span>{notice}</span><button onClick={() => setNotice('')}>×</button></div>}
         {!canOpenTab(user?.role, tab) && <p role="alert">Access denied. Choose an authorized page.</p>}
         {busy && <div className="loading-line"><span /></div>}
 
-        {tab !== 'security' && <ProfileCompletion token={token} onOpen={() => setTab('security')} />}
-        {canOpenTab(user?.role, 'overview') && tab === 'overview' && <>
+        {!deniedPages.includes('security') && tab !== 'security' && <ProfileCompletion token={token} onOpen={() => navigate('security')} />}
+        {patientId && patientLoad === 'ready' && canOpenTab(user?.role, 'overview') && tab === 'overview' && <>
           <section className="welcome-row"><div><h2>{selectedPatient?.display_name || 'Patient overview'}</h2><p>Current status and recent observations <span className="subtle-separator">/</span> <span className="muted">{selectedPatient?.synthetic ? 'Synthetic demo profile' : 'Caregiver-managed profile'}</span></p></div><div className="updated-label">Updated {formatDate(latest?.recorded_at)}</div></section>
           <section className="metric-grid">
             <MetricCard label="Heart rate" value={latest?.heart_rate_bpm} unit=" bpm" icon="♡" />
             <MetricCard label="Blood oxygen" value={latest?.spo2_percent} unit="%" icon="◉" tone="teal" />
             <MetricCard label="Temperature" value={latest?.temperature_c} unit=" °C" icon="⌁" tone="sand" />
-            <MetricCard label="Open alerts" value={dashboard?.unacknowledged_alert_count ?? 0} unit="" icon="!" tone={openAlerts.length ? 'rose' : ''} />
+            <MetricCard label="Open alerts" value={dashboard?.unacknowledged_alert_count} unit="" icon="!" tone={openAlerts.length ? 'rose' : ''} />
           </section>
           <section className="two-column">
             {allowed('reading') && <div className="panel"><div className="panel-heading"><div><p className="eyebrow">DEVICE / CAREGIVER INPUT</p><h3>Add a reading</h3></div><span className="panel-icon">⌁</span></div><p className="panel-description">Manual test input. The ESP32 can post to the protected device-ingest endpoint.</p>
@@ -414,7 +463,8 @@ function Session({ preferredPatient, onSwitch }) {
           </section>
         </>}
 
-        {canOpenTab(user?.role, 'emergency') && tab === 'emergency' && <>
+        {patientId && tab === 'emergency' && emergencyLoad !== 'ready' && <p className="scope-status" role="status">{emergencyLoad === 'error' ? 'Emergency information is unavailable. Safety cannot be inferred.' : 'Loading authorized emergency information...'}</p>}
+        {patientId && emergencyLoad === 'ready' && canOpenTab(user?.role, 'emergency') && tab === 'emergency' && <>
           <section className="emergency-summary-grid">
             <div className={`panel emergency-status-card status-${emergencyData?.monitoring_status || 'loading'}`}>
               <div className="panel-heading"><div><p className="eyebrow">CONTINUOUS MONITORING</p><h3>Emergency status</h3></div><span className={`emergency-status-pill ${activeEmergencyEvent?.severity || emergencyData?.monitoring_status || 'unknown'}`}>{(emergencyData?.monitoring_status || 'loading').replaceAll('_', ' ')}</span></div>
@@ -444,20 +494,19 @@ function Session({ preferredPatient, onSwitch }) {
           <section className="panel system-panel"><div className="panel-heading"><div><p className="eyebrow">AUDIT HISTORY</p><h3>Recent emergency events</h3></div></div>{emergencyEvents.filter((event) => event.status === 'resolved').length === 0 ? <Empty title="No resolved events yet" detail="Resolved emergency events and their audit trails will appear here." /> : <div className="emergency-event-list">{emergencyEvents.filter((event) => event.status === 'resolved').slice(0, 10).map((event) => <article className="history-item" key={event.event_id}><div className="history-symbol">✓</div><div className="history-copy"><strong>{event.event_type.replaceAll('_', ' ')}</strong><span>Resolved · {formatDate(event.resolved_at)}</span><p>{event.resolution_note || 'No resolution note recorded.'}</p></div></article>)}</div>}</section>
         </>}
 
-        {canOpenTab(user?.role, 'symptoms') && tab === 'symptoms' && <section className="page-grid">{allowed('symptom') && <div className="panel"><div className="panel-heading"><div><p className="eyebrow">CAREGIVER OBSERVATION</p><h3>Record a symptom</h3></div></div><form className="stack" onSubmit={submitSymptom}><label>Symptom<input value={symptomForm.name} onChange={(e) => setSymptomForm({ ...symptomForm, name: e.target.value })} required maxLength={100} placeholder="e.g. dizziness" /></label><label>Severity<select value={symptomForm.severity} onChange={(e) => setSymptomForm({ ...symptomForm, severity: e.target.value })}><option value="mild">Mild</option><option value="moderate">Moderate</option><option value="severe">Severe</option></select></label><label>Onset date and time<input type="datetime-local" value={symptomForm.onset_at} onChange={(e) => setSymptomForm({ ...symptomForm, onset_at: e.target.value })} required /></label><label>Notes<textarea rows="3" value={symptomForm.notes} onChange={(e) => setSymptomForm({ ...symptomForm, notes: e.target.value })} maxLength={500} placeholder="Optional context, not a diagnosis" /></label><button className="primary" disabled={busy}>Save symptom <span>→</span></button></form><p className="micro-note">Every entry is marked reported and unverified.</p></div>}<div className="panel"><div className="panel-heading"><div><p className="eyebrow">RECENT RECORDS</p><h3>Symptom timeline <span className="count-bubble">{symptoms.length}</span></h3></div></div>{symptoms.length === 0 ? <Empty title="No symptoms recorded" detail="Add a caregiver observation to start the timeline." /> : <div className="timeline-list">{symptoms.map((item) => <article className="timeline-item" key={item.id}><span className={`timeline-dot ${item.severity}`} /><div><div className="timeline-title"><strong>{item.name}</strong><span className={`severity-pill ${item.severity}`}>{item.severity}</span></div><p>{item.notes || 'No additional notes.'}</p><small>{formatDate(item.onset_at)} · {item.verification_status || 'unverified'}</small></div></article>)}</div>}</div></section>}
+        {patientId && patientLoad === 'ready' && canOpenTab(user?.role, 'symptoms') && tab === 'symptoms' && <section className="page-grid">{allowed('symptom') && <div className="panel"><div className="panel-heading"><div><p className="eyebrow">CAREGIVER OBSERVATION</p><h3>Record a symptom</h3></div></div><form className="stack" onSubmit={submitSymptom}><label>Symptom<input value={symptomForm.name} onChange={(e) => setSymptomForm({ ...symptomForm, name: e.target.value })} required maxLength={100} placeholder="e.g. dizziness" /></label><label>Severity<select value={symptomForm.severity} onChange={(e) => setSymptomForm({ ...symptomForm, severity: e.target.value })}><option value="mild">Mild</option><option value="moderate">Moderate</option><option value="severe">Severe</option></select></label><label>Onset date and time<input type="datetime-local" value={symptomForm.onset_at} onChange={(e) => setSymptomForm({ ...symptomForm, onset_at: e.target.value })} required /></label><label>Notes<textarea rows="3" value={symptomForm.notes} onChange={(e) => setSymptomForm({ ...symptomForm, notes: e.target.value })} maxLength={500} placeholder="Optional context, not a diagnosis" /></label><button className="primary" disabled={busy}>Save symptom <span>→</span></button></form><p className="micro-note">Every entry is marked reported and unverified.</p></div>}<div className="panel"><div className="panel-heading"><div><p className="eyebrow">RECENT RECORDS</p><h3>Symptom timeline <span className="count-bubble">{symptoms.length}</span></h3></div></div>{symptoms.length === 0 ? <Empty title="No symptoms recorded" detail="Add a caregiver observation to start the timeline." /> : <div className="timeline-list">{symptoms.map((item) => <article className="timeline-item" key={item.id}><span className={`timeline-dot ${item.severity}`} /><div><div className="timeline-title"><strong>{item.name}</strong><span className={`severity-pill ${item.severity}`}>{item.severity}</span></div><p>{item.notes || 'No additional notes.'}</p><small>{formatDate(item.onset_at)} · {item.verification_status || 'unverified'}</small></div></article>)}</div>}</div></section>}
 
         {canOpenTab(user?.role, 'reports') && tab === 'reports' && <ReportsPanel key={`${patientId}:${token}`} patientId={patientId} token={token} user={user} />}
 
-        {canOpenTab(user?.role, 'history') && tab === 'history' && <section className="page-grid">{allowed('history') && <div className="panel"><div className="panel-heading"><div><p className="eyebrow">STRUCTURED PATIENT CONTEXT</p><h3>Add history entry</h3></div></div><form className="stack" onSubmit={submitHistory}><label>Category<select value={historyForm.category} onChange={(e) => setHistoryForm({ ...historyForm, category: e.target.value })}><option value="condition">Condition (reported)</option>{allowed('diagnosis') && <option value="diagnosis">Diagnosis (reported)</option>}<option value="medication">Medication</option><option value="allergy">Allergy</option><option value="other">Other</option></select></label><label>Name<input value={historyForm.name} onChange={(e) => setHistoryForm({ ...historyForm, name: e.target.value })} required maxLength={120} /></label><label>Reported on<input type="date" value={historyForm.reported_on} onChange={(e) => setHistoryForm({ ...historyForm, reported_on: e.target.value })} required /></label><label>Details<textarea rows="3" value={historyForm.details} onChange={(e) => setHistoryForm({ ...historyForm, details: e.target.value })} maxLength={500} /></label><button className="primary" disabled={busy}>Save history <span>→</span></button></form></div>}<div className="panel"><div className="panel-heading"><div><p className="eyebrow">UNVERIFIED ENTRIES</p><h3>Medical history <span className="count-bubble">{history.length}</span></h3></div></div>{history.length === 0 ? <Empty title="No history entries" detail="Reported history is kept separate from report evidence." /> : <div className="history-list">{history.map((item) => <article className="history-item" key={item.id}><div className="history-symbol">{item.category === 'medication' ? '＋' : item.category === 'allergy' ? '◇' : '○'}</div><div className="history-copy"><strong>{item.name}</strong><span>{item.category} · {item.verification_status || 'unverified'}</span><p>{item.details || 'No details recorded.'}</p><small>Reported on {String(item.reported_on || '').slice(0, 10)}</small></div></article>)}</div>}</div><div className="panel medication-panel"><div className="panel-heading"><div><p className="eyebrow">MEDICATION RECORDS</p><h3>{allowed('medication') ? 'Add medication record' : 'Medication records'}</h3></div></div>{allowed('medication') && <form className="form-grid" onSubmit={submitMedication}><label>Name<input value={medicationForm.name} onChange={(e) => setMedicationForm({ ...medicationForm, name: e.target.value })} required /></label><label>Dosage text<input value={medicationForm.dosage_text} onChange={(e) => setMedicationForm({ ...medicationForm, dosage_text: e.target.value })} /></label><label>Schedule text<input value={medicationForm.schedule_text} onChange={(e) => setMedicationForm({ ...medicationForm, schedule_text: e.target.value })} /></label><label>Notes<input value={medicationForm.notes} onChange={(e) => setMedicationForm({ ...medicationForm, notes: e.target.value })} /></label><button className="primary" disabled={busy}>Save medication <span>→</span></button></form>}<p className="micro-note">Reported medication records remain unverified. Only caregivers can record adherence.</p><div className="medication-list">{medications.map((med) => <article className="medication-row" key={med.id}><div><strong>{med.name}</strong><p>{med.dosage_text} · {med.schedule_text}</p><small>{med.verification_status || 'unverified'}</small></div>{allowed('adherence') && <div className="medication-actions"><button className="secondary small-button" onClick={() => recordMedicationEvent(med.id, 'dose_marked_taken')}>Mark taken</button></div>}</article>)}</div></div></section>}
+        {patientId && patientLoad === 'ready' && canOpenTab(user?.role, 'history') && tab === 'history' && <section className="page-grid">{allowed('history') && <div className="panel"><div className="panel-heading"><div><p className="eyebrow">STRUCTURED PATIENT CONTEXT</p><h3>Add history entry</h3></div></div><form className="stack" onSubmit={submitHistory}><label>Category<select value={historyForm.category} onChange={(e) => setHistoryForm({ ...historyForm, category: e.target.value })}><option value="condition">Condition (reported)</option>{allowed('diagnosis') && <option value="diagnosis">Diagnosis (reported)</option>}<option value="medication">Medication</option><option value="allergy">Allergy</option><option value="other">Other</option></select></label><label>Name<input value={historyForm.name} onChange={(e) => setHistoryForm({ ...historyForm, name: e.target.value })} required maxLength={120} /></label><label>Reported on<input type="date" value={historyForm.reported_on} onChange={(e) => setHistoryForm({ ...historyForm, reported_on: e.target.value })} required /></label><label>Details<textarea rows="3" value={historyForm.details} onChange={(e) => setHistoryForm({ ...historyForm, details: e.target.value })} maxLength={500} /></label><button className="primary" disabled={busy}>Save history <span>→</span></button></form></div>}<div className="panel"><div className="panel-heading"><div><p className="eyebrow">UNVERIFIED ENTRIES</p><h3>Medical history <span className="count-bubble">{history.length}</span></h3></div></div>{history.length === 0 ? <Empty title="No history entries" detail="Reported history is kept separate from report evidence." /> : <div className="history-list">{history.map((item) => <article className="history-item" key={item.id}><div className="history-symbol">{item.category === 'medication' ? '＋' : item.category === 'allergy' ? '◇' : '○'}</div><div className="history-copy"><strong>{item.name}</strong><span>{item.category} · {item.verification_status || 'unverified'}</span><p>{item.details || 'No details recorded.'}</p><small>Reported on {String(item.reported_on || '').slice(0, 10)}</small></div></article>)}</div>}</div><div className="panel medication-panel"><div className="panel-heading"><div><p className="eyebrow">MEDICATION RECORDS</p><h3>{allowed('medication') ? 'Add medication record' : 'Medication records'}</h3></div></div>{allowed('medication') && <form className="form-grid" onSubmit={submitMedication}><label>Name<input value={medicationForm.name} onChange={(e) => setMedicationForm({ ...medicationForm, name: e.target.value })} required /></label><label>Dosage text<input value={medicationForm.dosage_text} onChange={(e) => setMedicationForm({ ...medicationForm, dosage_text: e.target.value })} /></label><label>Schedule text<input value={medicationForm.schedule_text} onChange={(e) => setMedicationForm({ ...medicationForm, schedule_text: e.target.value })} /></label><label>Notes<input value={medicationForm.notes} onChange={(e) => setMedicationForm({ ...medicationForm, notes: e.target.value })} /></label><button className="primary" disabled={busy}>Save medication <span>→</span></button></form>}<p className="micro-note">Reported medication records remain unverified. Only caregivers can record adherence.</p><div className="medication-list">{medications.map((med) => <article className="medication-row" key={med.id}><div><strong>{med.name}</strong><p>{med.dosage_text} · {med.schedule_text}</p><small>{med.verification_status || 'unverified'}</small></div>{allowed('adherence') && <div className="medication-actions"><button className="secondary small-button" onClick={() => recordMedicationEvent(med.id, 'dose_marked_taken')}>Mark taken</button></div>}</article>)}</div></div></section>}
 
-        {canOpenTab(user?.role, 'users') && tab === 'users' && user?.role === 'admin' && <AdminUsers token={token} patients={patients} />}
+        {!deniedPages.includes('users') && canOpenTab(user?.role, 'users') && tab === 'users' && user?.role === 'admin' && <AdminUsers token={token} patients={patients} />}
 
-        {canOpenTab(user?.role, 'security') && tab === 'security' && <ProfilePage token={token} onUpdated={(profile) => setUser((current) => ({ ...current, full_name: profile.full_name }))} onPasswordChanged={(message) => { sessionStorage.setItem('lifora_access_notice', message); signOut(); }} />}
+        {!deniedPages.includes('security') && canOpenTab(user?.role, 'security') && tab === 'security' && <ProfilePage token={token} onUpdated={(profile) => setUser((current) => ({ ...current, full_name: profile.full_name }))} onPasswordChanged={(message) => { sessionStorage.setItem('lifora_access_notice', message); signOut(); }} />}
 
-        {canOpenTab(user?.role, 'system') && tab === 'system' && <section className="panel system-panel"><div className="panel-heading"><div><p className="eyebrow">CONFIGURATION / HEALTH CHECK</p><h3>Service status</h3></div><button className="secondary" onClick={loadSystemStatus}>Refresh status ↻</button></div>{!system ? <Empty title="Status not loaded" detail="The system status is fetched from the authenticated API." /> : <div className="system-grid"><div className="system-card"><h4>RAG + LLM</h4><p>Cloud LLM: <b>{system.rag.cloud_llm_enabled ? 'enabled' : 'disabled'}</b></p><p>Groq key configured: <b>{system.rag.groq_key_configured ? 'yes' : 'no'}</b></p><p>Trusted reference index: <b>{system.rag.trusted_reference_index_pointer_exists ? 'present' : 'not built'}</b></p><pre>{JSON.stringify(system.rag.scripts, null, 2)}</pre></div><div className="system-card"><h4>Database & privacy</h4><p>MongoDB: <b>{system.database}</b></p><p>Real PDF uploads: <b>{system.privacy.real_report_uploads_enabled ? 'enabled' : 'synthetic-only'}</b></p><p>Real data to cloud: <b>{system.privacy.real_data_to_cloud_llm_enabled ? 'enabled' : 'blocked'}</b></p><p className="micro-note">{system.privacy.note}</p></div><div className="system-card"><h4>ML integration</h4><pre>{JSON.stringify(system.ml, null, 2)}</pre></div><div className="system-card"><h4>Emergency monitoring</h4><pre>{JSON.stringify(system.emergency_monitoring, null, 2)}</pre></div></div>}</section>}
+        {!deniedPages.includes('system') && canOpenTab(user?.role, 'system') && tab === 'system' && <section className="panel system-panel"><div className="panel-heading"><div><p className="eyebrow">CONFIGURATION / HEALTH CHECK</p><h3>Service status</h3></div><button className="secondary" onClick={loadSystemStatus}>Refresh status ↻</button></div>{!system ? <Empty title="Status not loaded" detail="The system status is fetched from the authenticated API." /> : <div className="system-grid"><div className="system-card"><h4>RAG + LLM</h4><p>Cloud LLM: <b>{system.rag.cloud_llm_enabled ? 'enabled' : 'disabled'}</b></p><p>Groq key configured: <b>{system.rag.groq_key_configured ? 'yes' : 'no'}</b></p><p>Trusted reference index: <b>{system.rag.trusted_reference_index_pointer_exists ? 'present' : 'not built'}</b></p><pre>{JSON.stringify(system.rag.scripts, null, 2)}</pre></div><div className="system-card"><h4>Database & privacy</h4><p>MongoDB: <b>{system.database}</b></p><p>Real PDF uploads: <b>{system.privacy.real_report_uploads_enabled ? 'enabled' : 'synthetic-only'}</b></p><p>Real data to cloud: <b>{system.privacy.real_data_to_cloud_llm_enabled ? 'enabled' : 'blocked'}</b></p><p className="micro-note">{system.privacy.note}</p></div><div className="system-card"><h4>ML integration</h4><pre>{JSON.stringify(system.ml, null, 2)}</pre></div><div className="system-card"><h4>Emergency monitoring</h4><pre>{JSON.stringify(system.emergency_monitoring, null, 2)}</pre></div></div>}</section>}
 
         <footer className="app-footer"><span>© Lifora prototype</span><span>Patient facts · caregiver observations · trusted references remain distinct</span><span>Not for clinical use</span></footer>
-      </main>
-    </div>
+    </AppShell>
   );
 }

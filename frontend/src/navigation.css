@@ -1,0 +1,46 @@
+/* PR07 shared navigation. Clinical severity tokens are unchanged. */
+.pr07-shell.app-shell{display:grid;grid-template-columns:76px minmax(0,1fr);min-height:100vh;background:#f4f7fb}
+.pr07-shell.app-shell.is-expanded{grid-template-columns:240px minmax(0,1fr)}
+.pr07-sidebar{position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px 10px;background:#163c63;color:#fff;min-width:0}
+.nav-brand{background:#f5f9fc;border-radius:12px;display:flex;justify-content:center;align-items:center;flex-shrink:0;min-height:68px}
+.nav-logo-full{display:none;width:100%;height:auto;border-radius:12px}
+.nav-logo-compact{display:block;width:44px;height:64px;object-fit:contain;border-radius:8px}
+.is-expanded .nav-logo-full{display:block}.is-expanded .nav-logo-compact{display:none}
+.pr07-nav{display:flex;flex-direction:column;gap:6px}
+.pr07-sidebar button{display:flex;align-items:center;gap:12px;min-height:48px;width:100%;padding:12px;border-radius:10px;border:1px solid transparent;background:transparent;color:#e9f2fc;text-align:left;font-size:14px;line-height:1.35}
+.pr07-sidebar button svg{flex-shrink:0}
+.pr07-sidebar button:hover{background:#24527f;color:#fff}
+.pr07-sidebar .pr07-nav-item.active{background:#e7f2ff;color:#153c63;border-color:#a8d0fa;font-weight:700}
+.pr07-sidebar .nav-label{display:none}.is-expanded .nav-label{display:inline}
+.pr07-sidebar .nav-logout{margin-top:auto}
+.pr07-shell button:focus-visible,.pr07-shell select:focus-visible{outline:3px solid #48a7ff;outline-offset:3px}
+.pr07-main{min-width:0;width:100%;padding:0 28px 24px}
+.pr07-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0;border-bottom:1px solid #d9e3ee;margin-bottom:20px}
+.pr07-heading{display:flex;gap:12px;align-items:center;min-width:0}
+.pr07-header h1{font-size:26px;color:#163c63;margin:4px 0;line-height:1.2;overflow-wrap:anywhere}
+.workspace-role{font-size:13px;text-transform:capitalize;color:#52677d;margin:0}
+.header-account{display:flex;align-items:center;gap:12px}.header-name{font-size:14px;max-width:180px;overflow-wrap:anywhere;color:#334e69}
+.pr07-header button{min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#163c63;border:1px solid #ceddeb;border-radius:10px;padding:10px}
+.pr07-header .mobile-menu,.mobile-logo{display:none}
+.pr07-patient-select{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 20px}
+.pr07-patient-select label{font-size:14px;color:#334e69}.pr07-patient-select select{width:min(100%,340px);min-height:44px;font-size:16px}
+.pr07-main .panel-description,.pr07-main .micro-note{font-size:12px;line-height:1.6}
+.pr07-main .profile-notice{font-size:14px}
+.pr07-main .scope-status{padding:18px;background:#fff;border:1px solid #d9e3ee;border-radius:12px;font-size:15px;line-height:1.6;margin-bottom:20px}
+.pr06-auth .login-card .auth-logo{display:block;width:220px;max-width:100%;height:auto;margin:0 auto 20px;border-radius:12px}
+@media(max-width:760px){
+ .pr07-shell,.pr07-shell.app-shell.is-expanded{display:block}
+ .pr07-sidebar{position:fixed;left:0;top:0;bottom:0;width:min(280px,86vw);height:100dvh;z-index:101;visibility:hidden;transform:translateX(-100%);padding:16px;gap:12px}
+ .pr07-sidebar.is-open{visibility:visible;transform:none}
+ .pr07-sidebar .nav-logo-full{display:block;max-width:190px}.pr07-sidebar .nav-logo-compact{display:none}
+ .pr07-sidebar .nav-label{display:inline}
+ .pr07-sidebar .nav-logout{margin-top:12px}
+ .pr07-backdrop{position:fixed;inset:0;z-index:100;background:#102c4ab3}
+ .pr07-main{padding:0 16px 24px}
+ .pr07-header{align-items:flex-start;flex-wrap:wrap;padding:16px 0;gap:12px}
+ .pr07-header h1{font-size:21px}
+ .pr07-header .mobile-menu{display:flex}
+ .mobile-logo{display:block;width:30px;height:44px;object-fit:contain;border-radius:6px}
+ .header-name{display:none}.header-account{margin-left:auto;gap:8px}
+ .header-profile span{display:none}
+}

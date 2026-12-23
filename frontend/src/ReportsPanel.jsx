@@ -5,6 +5,7 @@ import { can } from './permissions.js';
 
 export default function ReportsPanel({ patientId, token, user }) {
   const [reports, setReports] = useState([]);
+  const [loaded, setLoaded] = useState(false);
   const [file, setFile] = useState(null);
   const [category, setCategory] = useState('general');
   const [busy, setBusy] = useState(false);
@@ -30,7 +31,7 @@ export default function ReportsPanel({ patientId, token, user }) {
     async function refresh() {
       try {
         const rows = await api(base, { token });
-        if (!cancelled) { setReports(rows); setRefreshError(''); }
+        if (!cancelled) { setReports(rows); setLoaded(true); setRefreshError(''); }
       } catch (e) { if (!cancelled) setRefreshError(e.message); }
       finally { if (!cancelled) timer = setTimeout(refresh, 3000); }
     }
@@ -95,7 +96,9 @@ export default function ReportsPanel({ patientId, token, user }) {
     </div>
     <div className="panel">
       <h3>Uploaded reports</h3>
-      {!reports.length && <p>No reports uploaded yet.</p>}
+      {!loaded && !refreshError && <p role="status">Loading authorized reports...</p>}
+      {refreshError && <p role="status">Report availability is unknown. Previously loaded entries may be out of date.</p>}
+      {loaded && !refreshError && !reports.length && <p>No reports uploaded yet.</p>}
       <div className="report-list">{reports.map(report => <article className="report-row" key={report.report_id}>
         <div className="report-copy"><strong>{report.original_filename}</strong>
           <p>{formatDate(report.created_at)} · {report.category || 'Uncategorized'}</p>

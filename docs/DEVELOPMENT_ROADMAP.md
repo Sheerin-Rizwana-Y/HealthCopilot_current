@@ -1,3 +1,21 @@
+## PR07 final review / publication approval - 2026-12-23
+
+Focused review found no merge-blocking defect; no code corrections or test/build reruns were needed. Owner authorized commit, push and PR creation, but not merge. Reused: 39 frontend passes, 17/17 navigation and 14/14 authentication browser groups, successful Vite 5.4.21 build and 19 synthetic screenshots. Manifest remains 37 files; final whitespace/base/preservation checks passed. PR07 is approved for publication and remains unmerged; progress stays 14/20 (70%). Real backend-connected acceptance is pending PR20. Next: GitHub checks/review and explicit owner merge decision; PR08 not started. No badge award claimed. See [PR07_SIDEBAR_NAVIGATION.md](PR07_SIDEBAR_NAVIGATION.md). This entry supersedes earlier awaiting-publication statements.
+
+---
+
+## PR07 implementation - 2026-12-23 (current)
+
+PR06 / GitHub #14 is verified merged at `fd0c0069cca1d3240aed2d5933314cb76d0ab718` (2026-12-23T09:36:05Z). Latest fetched origin/main equals this base. Roadmap is **14/20 merged (70%)**: PR01-PR06 and PR12-PR19. This supersedes older unmerged/on-hold status entries below.
+
+PR07 is **implemented, awaiting owner review and merge**, isolated in `HealthCopilot_pr07` on `feat/sidebar`. Original PDF logo, 76/240px desktop rail, accessible mobile drawer, shared header and six-role authorized navigation are implemented. Existing PR06 forms, profile/password behavior, report workflows and permission helpers are preserved. Shared cancellation/generation checks reject stale protected JSON and report responses; 401/account revocation clears the session and 403 clears the affected scope. Friend's audited drawer/focus patterns were selectively adapted with accurate attribution.
+
+Actual evidence: **39 frontend tests passed, zero failed/skipped** in one consolidated run; **final Vite 5.4.21 production build passed (299 modules, 2.18 s)**; **17/17 PR07 and 14/14 unchanged PR06 production browser groups passed**, using mocked APIs only. Nineteen synthetic screenshots. A second build was required by the confirmed mobile drawer browser-history dismissal correction; final navigation browser verification passed again. No backend tests, Docker, package installs or real database/patient access. Real backend-connected acceptance remains **pending PR20**.
+
+Handoff, role matrix, audit acceptance delta, attribution, exact commands, 37-file manifest, screenshots, limitations and rollback: [PR07_SIDEBAR_NAVIGATION.md](PR07_SIDEBAR_NAVIGATION.md). Original checkout/audit/extraction, backend and dependencies preserved. No confirmed blocker. Nothing staged, committed, pushed or published. Next: owner review and explicit publication/merge decision; PR08 is not started. No badge award claimed.
+
+---
+
 ## Final review and publication approval - 2026-12-23
 
 Owner approved implementation/screenshots and authorized staging, commit, push and a PR to main after focused review. **PR06 is implemented and approved for publication; awaiting merge.** No automatic merge or PR07. Roadmap remains **13/20 merged (65%)**; no badge claim.
@@ -173,11 +191,11 @@ PR05/GitHub #4 verified merged at 2026-12-06T13:31:32Z, merge/latest origin/main
 |---|---|---|---|
 | 01 | `fix/registration` | Registration validation and configuration protection | Merged #1 |
 | 02 | `fix/report-upload` | Secure report upload/view/download, asynchronous indexing lifecycle and safe logs | Merged GitHub #2; verified 2026-12-05 |
-| 03 | `fix/faiss-indexing` | Atomic index publication, locking, persistence, isolation and diagnostics | On hold by owner instruction |
+| 03 | `fix/faiss-indexing` | Atomic index publication, locking, persistence, isolation and diagnostics | Merged GitHub #12 at 828cef3 |
 | 04 | `feat/user-profiles` | Account profiles, settings and secure provisioning | Merged GitHub #3; verified 2026-12-06 at 9a5a512 |
 | 05 | `feat/role-permissions` | Central backend/frontend authorization and patient isolation; no migration | Merged GitHub #4 |
-| 06 | `feat/auth-ui` | Responsive standalone authentication | Implemented; publication approved, awaiting merge; see PR06_AUTH_UI.md |
-| 07 | `feat/sidebar` | Branding, compact navigation and settings | Pending |
+| 06 | `feat/auth-ui` | Responsive standalone authentication | Merged GitHub #14 at fd0c006 |
+| 07 | `feat/sidebar` | Branding, compact navigation and settings | Implemented; awaiting owner review and merge; see PR07_SIDEBAR_NAVIGATION.md |
 | 08 | `feat/patient-portal` | Patient dashboard and self-reported history | Pending |
 | 09 | `feat/caregiver-portal` | Caregiver observations and authorized workflows | Pending |
 | 10 | `feat/family-portal` | Family dashboard and actual measurement trends | Pending |
@@ -187,9 +205,9 @@ PR05/GitHub #4 verified merged at 2026-12-06T13:31:32Z, merge/latest origin/main
 | 14 | `feat/personalized-monitoring` | Doctor-approved versioned monitoring configurations | Merged GitHub #7 |
 | 15 | `feat/periodic-measurements` | Version-pinned measurements, UTC schedules and derived reminder states | Merged GitHub #8; verified 2026-12-10 at 55fe2fb |
 | 16 | `feat/diagnosis-review` | Versioned diagnosis review, clinical history and scoped doctor notes | Merged GitHub #9; verified 2026-12-12 |
-| 17 | `feat/medication-management` | Medication permissions, schedules and adherence | Implemented/tested locally; owner review pending |
-| 18 | `feat/health-alerts` | Unified alerts, deduplication and missed-dose rules | Pending |
-| 19 | `feat/ai-integration` | Contextual RAG and validated ML inference | Pending |
+| 17 | `feat/medication-management` | Medication permissions, schedules and adherence | Merged GitHub #10 at 50664cb |
+| 18 | `feat/health-alerts` | Unified alerts, deduplication and missed-dose rules | Merged GitHub #11 at 6173bf9 |
+| 19 | `feat/ai-integration` | Contextual RAG and validated ML inference | Merged GitHub #13 at 78a67ae |
 | 20 | `test/system-integration` | Integration, research validation and documentation | Pending |
 
 ## PR02 acceptance scope

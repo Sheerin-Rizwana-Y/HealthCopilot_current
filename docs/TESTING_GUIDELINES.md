@@ -1,3 +1,21 @@
+## PR07 final review / publication approval - 2026-12-23
+
+Focused review found no merge-blocking defect; no code corrections or test/build reruns were needed. Owner authorized commit, push and PR creation, but not merge. Reused: 39 frontend passes, 17/17 navigation and 14/14 authentication browser groups, successful Vite 5.4.21 build and 19 synthetic screenshots. Manifest remains 37 files; final whitespace/base/preservation checks passed. PR07 is approved for publication and remains unmerged; progress stays 14/20 (70%). Real backend-connected acceptance is pending PR20. Next: GitHub checks/review and explicit owner merge decision; PR08 not started. No badge award claimed. See [PR07_SIDEBAR_NAVIGATION.md](PR07_SIDEBAR_NAVIGATION.md). This entry supersedes earlier awaiting-publication statements.
+
+---
+
+## PR07 implementation - 2026-12-23 (current)
+
+PR06 / GitHub #14 is verified merged at `fd0c0069cca1d3240aed2d5933314cb76d0ab718` (2026-12-23T09:36:05Z). Latest fetched origin/main equals this base. Roadmap is **14/20 merged (70%)**: PR01-PR06 and PR12-PR19. This supersedes older unmerged/on-hold status entries below.
+
+PR07 is **implemented, awaiting owner review and merge**, isolated in `HealthCopilot_pr07` on `feat/sidebar`. Original PDF logo, 76/240px desktop rail, accessible mobile drawer, shared header and six-role authorized navigation are implemented. Existing PR06 forms, profile/password behavior, report workflows and permission helpers are preserved. Shared cancellation/generation checks reject stale protected JSON and report responses; 401/account revocation clears the session and 403 clears the affected scope. Friend's audited drawer/focus patterns were selectively adapted with accurate attribution.
+
+Actual evidence: **39 frontend tests passed, zero failed/skipped** in one consolidated run; **final Vite 5.4.21 production build passed (299 modules, 2.18 s)**; **17/17 PR07 and 14/14 unchanged PR06 production browser groups passed**, using mocked APIs only. Nineteen synthetic screenshots. A second build was required by the confirmed mobile drawer browser-history dismissal correction; final navigation browser verification passed again. No backend tests, Docker, package installs or real database/patient access. Real backend-connected acceptance remains **pending PR20**.
+
+Handoff, role matrix, audit acceptance delta, attribution, exact commands, 37-file manifest, screenshots, limitations and rollback: [PR07_SIDEBAR_NAVIGATION.md](PR07_SIDEBAR_NAVIGATION.md). Original checkout/audit/extraction, backend and dependencies preserved. No confirmed blocker. Nothing staged, committed, pushed or published. Next: owner review and explicit publication/merge decision; PR08 is not started. No badge award claimed.
+
+---
+
 ## Final review and publication approval - 2026-12-23
 
 Owner approved implementation/screenshots and authorized staging, commit, push and a PR to main after focused review. **PR06 is implemented and approved for publication; awaiting merge.** No automatic merge or PR07. Roadmap remains **13/20 merged (65%)**; no badge claim.

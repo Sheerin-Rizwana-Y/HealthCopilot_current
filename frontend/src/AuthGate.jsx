@@ -139,7 +139,7 @@ export default function AuthGate({ onLogin, onAuthenticated, busy, error, notice
   return (
     <main className="login-shell pr06-auth">
       <section className={`login-card auth-card-wide ${mode === 'register' ? 'registration-card' : ''}`}>
-        <div className="brand-mark"><img src="/lifora-mark.svg" alt="Lifora" /></div>
+        <img className="auth-logo" src="/lifora-logo.png" alt="LIFORA elderly care" />
         <p className="eyebrow">LIFORA · SMART ELDERLY CARE</p>
         {mode === 'accept' ? <>
           <h1>Activate your account</h1>
