@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { api } from './api.js';
 import { validatePassword } from './profileValidation.js';
 
 export default function AccountSecurity({ token, onPasswordChanged }) {
+  const submitLock = useRef(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -12,9 +13,11 @@ export default function AccountSecurity({ token, onPasswordChanged }) {
 
   async function submit(event) {
     event.preventDefault();
+    if (submitLock.current) return;
     setMessage(''); setError('');
     const validation = validatePassword(currentPassword, newPassword, confirmPassword);
     if (validation) { setError(validation); return; }
+    submitLock.current = true;
     setBusy(true);
     try {
       const result = await api('/auth/change-password', {
@@ -25,7 +28,7 @@ export default function AccountSecurity({ token, onPasswordChanged }) {
       setCurrentPassword(''); setNewPassword(''); setConfirmPassword('');
       if (result.reauthenticate) onPasswordChanged?.(result.message);
     } catch (err) { setError(err.message); }
-    finally { setBusy(false); }
+    finally { submitLock.current = false; setBusy(false); }
   }
 
   return <section className="panel account-security-panel">
@@ -34,7 +37,8 @@ export default function AccountSecurity({ token, onPasswordChanged }) {
     <form className="stack security-form" onSubmit={submit}>
       <label>Current password<input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required /></label>
       <label>New password<input type="password" autoComplete="new-password" minLength={10} maxLength={128} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required /></label>
-      <label>Confirm new password<input type="password" autoComplete="new-password" minLength={10} maxLength={128} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required /></label>
+      <label>Confirm new password<input type="password" autoComplete="new-password" minLength={10} maxLength={128} aria-invalid={Boolean(confirmPassword && confirmPassword !== newPassword)} aria-describedby={confirmPassword && confirmPassword !== newPassword ? 'password-confirmation-error' : undefined} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required /></label>
+      {confirmPassword && confirmPassword !== newPassword && <p id="password-confirmation-error" role="alert" className="error-text">The new passwords do not match.</p>}
       {error && <p role="alert" className="error-text">{error}</p>}
       {message && <p role="status" className="inline-success">{message}</p>}
       <button className="primary" disabled={busy}>{busy ? 'Updating…' : 'Update password'}</button>

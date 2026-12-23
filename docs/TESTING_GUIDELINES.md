@@ -1,3 +1,25 @@
+## Final review and publication approval - 2026-12-23
+
+Owner approved implementation/screenshots and authorized staging, commit, push and a PR to main after focused review. **PR06 is implemented and approved for publication; awaiting merge.** No automatic merge or PR07. Roadmap remains **13/20 merged (65%)**; no badge claim.
+
+Corrected technical linked-contact validation paths using the exact submitted contact order. Known generic phone errors receive a country-code hint; other backend details and unknown paths remain visible. Editing clears only the affected field error without claiming successful validation. Field revisions also discard obsolete errors after in-flight edits. Linked-contact instructions increased from 10px to 12px; layout/branding unchanged.
+
+New evidence: **17/17 affected Node tests**, **6/6 focused production browser groups**, and **one final Vite 5.4.21 build passed (296 modules, 5.41 s)**. Reused: prior full frontend suite 18 passes, 14/14 production browser groups, 10/10 database-free schema probes. Counts overlap and are not summed. No full regression rerun or Docker/database access. Real backend-connected authentication acceptance is explicitly **pending PR20**.
+
+Four affected registration screenshots refreshed; other three captures preserved. Final manifest: **22 files**, adding authErrors.js and its focused tests. See [PR06_AUTH_UI.md](PR06_AUTH_UI.md) for evidence and rollback.
+
+Fresh origin/main remains 78a67aef5b3d31e20e23a7b267c9210881cb5ba3; PR19/#13 verified MERGED at 2026-12-21T08:43:36Z. Original checkout/audit status preserved. Backend, dependencies, API client, validators, permissions, ProfilePage and existing tests unchanged. No unresolved merge-blocking defect found; GitHub checks and explicit owner merge decision remain required.
+
+---
+
+## PR06 authentication verification - 2026-12-22
+
+Use [PR06_AUTH_UI.md](PR06_AUTH_UI.md) for commands, provenance and limits. The complete existing Node frontend suite plus new API tests reports 18 passes. `frontend/tests/auth_browser.py` uses installed Chrome/CDP and the original project-root .venv; all API responses are intercepted inside that disposable browser using synthetic fixtures. It never starts a backend, reads environment files or connects to a database. Production browser run: 14/14 groups passed; seven screenshots. Use a free localhost port for Vite preview and debugging port 9236; external Chrome DNS is blocked. Do not interpret mocked success as end-to-end activation or server revocation.
+
+The final build passed using Vite 5.4.21 with existing dependencies. The frontend Node suite ran once at completion; the second build/browser run was justified by screenshot-discovered internal card scrolling. A test-only selector failure was corrected and is documented. Ten direct Pydantic schema probes passed without app startup. Existing 408 backend tests were not rerun. Backend-connected acceptance requires separately approved disposable infrastructure; never use the original application database.
+
+---
+
 ## PR19 finalization review - 2026-12-21
 
 Owner approved intended-file staging, commit, push and a PR targeting main; merge and deployment remain prohibited. Fresh origin/main is `828cef3805ff36fb36d842501e180d26736a621c`; PR03/#12 and PR18/#11 remain MERGED. Focused review found no blocking issue and required no implementation fixes. Current role/session/patient checks, source-filtered clinical notes, authorized PR03 retrieval, bounded coverage, before/after-provider revalidation, strict citation IDs, untrusted evidence separation, cloud flags and the legacy clinical-context guard remain enforced. Prompt instructions and citation checks do not establish semantic or clinical correctness; the documented cross-system revocation race remains.

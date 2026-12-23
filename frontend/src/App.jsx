@@ -4,6 +4,7 @@ import remarkGfm from 'remark-gfm';
 import { api, formatDate } from './api.js';
 import AuthGate from './AuthGate.jsx';
 import AdminUsers from './AdminUsers.jsx';
+import ProfileCompletion from './ProfileCompletion.jsx';
 import ProfilePage from './ProfilePage.jsx';
 import ReportsPanel from './ReportsPanel.jsx';
 import { can, canOpenTab } from './permissions.js';
@@ -385,6 +386,7 @@ function Session({ preferredPatient, onSwitch }) {
         {!canOpenTab(user?.role, tab) && <p role="alert">Access denied. Choose an authorized page.</p>}
         {busy && <div className="loading-line"><span /></div>}
 
+        {tab !== 'security' && <ProfileCompletion token={token} onOpen={() => setTab('security')} />}
         {canOpenTab(user?.role, 'overview') && tab === 'overview' && <>
           <section className="welcome-row"><div><h2>{selectedPatient?.display_name || 'Patient overview'}</h2><p>Current status and recent observations <span className="subtle-separator">/</span> <span className="muted">{selectedPatient?.synthetic ? 'Synthetic demo profile' : 'Caregiver-managed profile'}</span></p></div><div className="updated-label">Updated {formatDate(latest?.recorded_at)}</div></section>
           <section className="metric-grid">

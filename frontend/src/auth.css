@@ -1,0 +1,57 @@
+/* PR06 — Login and registration UI (auth screens only; scoped to .login-shell) */
+.login-shell .auth-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.login-shell .auth-field>label,.login-shell .stack label,.login-shell .auth-form-grid label{font-size:12px;line-height:1.3}
+.login-shell .login-card input{font-size:14px;padding:12px 13px;min-height:44px}
+.login-shell .password-wrap{position:relative;display:flex;align-items:center}
+.login-shell .password-wrap input{padding-right:64px}
+.login-shell .password-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--green);font-size:12px;font-weight:700;padding:8px 10px;min-height:32px;border-radius:8px}
+.login-shell .password-toggle:hover{background:var(--mint)}
+.login-shell .field-error{font-size:12px;line-height:1.4;color:var(--lifora-danger);margin:0}
+.login-shell input[aria-invalid="true"]{border-color:var(--lifora-danger);box-shadow:0 0 0 3px rgba(235,68,85,.12)}
+.login-shell .error-text{background:var(--rose);border:1px solid #ffd3d9;border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.5;color:#b3243a;overflow-wrap:anywhere}
+.login-shell .login-card h1{overflow-wrap:anywhere}
+.login-shell .primary:focus-visible,.login-shell .auth-switch:focus-visible,.login-shell .password-toggle:focus-visible,.login-shell .registration-success a:focus-visible{outline:3px solid rgba(22,118,232,.45);outline-offset:2px}
+.login-shell .primary:disabled{cursor:not-allowed}
+.login-shell .auth-switch{font-size:12px;padding:14px 0 0;min-height:44px}
+.login-shell .login-note{font-size:11px;padding:10px 12px;border-radius:10px}
+.login-shell .auth-switch{color:var(--green)}
+.login-shell .brand-mark img{width:100%;height:100%}
+.login-shell .login-card{padding:32px 34px}
+.login-shell .auth-card-wide{padding:32px 34px}
+.login-shell .linked-contact-card input{font-size:13px;padding:10px;min-height:40px}
+@media(max-width:600px){
+  .login-shell .login-card input,.login-shell .linked-contact-card input{font-size:16px}
+  .login-shell .login-card,.login-shell .auth-card-wide{width:calc(100% - 24px);margin:12px auto;padding:24px 18px;border-radius:18px;max-width:100%}
+  .login-shell .login-card h1{font-size:26px}
+}
+@media(prefers-reduced-motion:reduce){.login-shell .primary{transition:none}.login-shell .primary:hover{transform:none}}
+
+
+/* Standalone PR06 layout; preserves the existing logo and global navigation. */
+.login-shell.pr06-auth{display:flex;justify-content:center;align-items:center;min-height:100vh;padding:32px 16px;background:#f3f7fc}
+.pr06-auth .login-card{width:100%;max-width:480px;margin:0;padding:32px;background:white;border:1px solid #dae5f0;border-radius:20px;box-shadow:0 12px 36px #163c6310}
+.pr06-auth .login-card.registration-card{max-width:960px}
+.pr06-auth .brand-mark{margin:0 0 20px}
+.pr06-auth .auth-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pr06-auth .linked-contact-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pr06-auth label,.pr06-auth .auth-field{min-width:0;color:#294b68}
+.pr06-auth .muted,.pr06-auth .login-note{color:#50657a}
+.pr06-auth input{width:100%;box-sizing:border-box}
+.pr06-auth .linked-contact-card{min-width:0}
+.pr06-auth .linked-contact-card legend{font-weight:700;padding:0 4px;color:#163c63}
+.pr06-auth fieldset{margin:0}
+.pr06-auth .field-help{font-size:12px;color:#50657a;line-height:1.6}
+.pr06-auth .auth-switch{color:#175c9e}
+.pr06-auth button{min-height:44px}
+.pr06-auth input:focus-visible{outline:3px solid #1676e880;outline-offset:2px}
+.pr06-auth .password-toggle{color:#175c9e;min-height:36px}
+@media(max-width:700px){.pr06-auth .linked-contact-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.login-shell.pr06-auth{padding:16px 12px;align-items:flex-start}.pr06-auth .login-card,.pr06-auth .auth-card-wide{width:100%;padding:24px 18px;margin:0}.pr06-auth .auth-form-grid{grid-template-columns:1fr}}
+
+.pr06-auth .login-card label,.pr06-auth .auth-field>label{font-size:14px}
+.pr06-auth .login-card>p:not(.eyebrow),.pr06-auth .field-help{font-size:14px}
+
+.pr06-auth .auth-card-wide{max-height:none;overflow:visible}
+.pr06-auth .field-error{color:#a72438}
+
+.pr06-auth .linked-contact-section p.muted{font-size:12px;line-height:1.6}

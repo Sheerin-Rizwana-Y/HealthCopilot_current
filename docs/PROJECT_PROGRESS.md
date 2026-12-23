@@ -1,3 +1,31 @@
+## Final review and publication approval - 2026-12-23
+
+Owner approved implementation/screenshots and authorized staging, commit, push and a PR to main after focused review. **PR06 is implemented and approved for publication; awaiting merge.** No automatic merge or PR07. Roadmap remains **13/20 merged (65%)**; no badge claim.
+
+Corrected technical linked-contact validation paths using the exact submitted contact order. Known generic phone errors receive a country-code hint; other backend details and unknown paths remain visible. Editing clears only the affected field error without claiming successful validation. Field revisions also discard obsolete errors after in-flight edits. Linked-contact instructions increased from 10px to 12px; layout/branding unchanged.
+
+New evidence: **17/17 affected Node tests**, **6/6 focused production browser groups**, and **one final Vite 5.4.21 build passed (296 modules, 5.41 s)**. Reused: prior full frontend suite 18 passes, 14/14 production browser groups, 10/10 database-free schema probes. Counts overlap and are not summed. No full regression rerun or Docker/database access. Real backend-connected authentication acceptance is explicitly **pending PR20**.
+
+Four affected registration screenshots refreshed; other three captures preserved. Final manifest: **22 files**, adding authErrors.js and its focused tests. See [PR06_AUTH_UI.md](PR06_AUTH_UI.md) for evidence and rollback.
+
+Fresh origin/main remains 78a67aef5b3d31e20e23a7b267c9210881cb5ba3; PR19/#13 verified MERGED at 2026-12-21T08:43:36Z. Original checkout/audit status preserved. Backend, dependencies, API client, validators, permissions, ProfilePage and existing tests unchanged. No unresolved merge-blocking defect found; GitHub checks and explicit owner merge decision remain required.
+
+---
+
+## PR06 authentication UI - 2026-12-22 (current)
+
+PR06 is **implemented and verified locally; awaiting owner review and merge**, on `feat/auth-ui` in `HealthCopilot_pr06`. Freshly fetched origin/main and worktree base: `78a67aef5b3d31e20e23a7b267c9210881cb5ba3`, merge of PR19 / GitHub #13 (parent `8b34943`). Roadmap remains **13/20 merged (65%)**; PR06 is not counted. This supersedes older PR19-unmerged entries below. No badge award is claimed.
+
+Owner will complete PR06-PR11 individually with Codex. Checkpoint 1 audit is reused; consolidated Checkpoint 2, PR07-PR11 and PR20 were not started. Friend's accessible password controls, confirmation feedback, submit-lock pattern and scoped authentication styles were selectively adapted onto main. Main registration/invitation/password/profile/RBAC contracts remain authoritative.
+
+Actual verification: complete frontend Node suite **18 passed, 0 failed/skipped**; final Vite **5.4.21 production build passed (295 modules)**; **14/14 production browser groups passed with mocked APIs**; **10/10 database-free schema probes passed**. Seven synthetic screenshots. Two builds were necessary: screenshot review found an inherited internal-scrolling limit after the first successful build; scoped CSS was corrected, then build/browser evidence refreshed. No real backend-connected account activation or server revocation acceptance is claimed.
+
+Evidence, attribution, exact commands, PR06 finding disposition, manifest, screenshots and rollback: [PR06_AUTH_UI.md](PR06_AUTH_UI.md). Original checkout, audit worktree/extraction, backend, manifests, Vite configuration, API client, existing validators/tests and ProfilePage are preserved. No packages installed, Docker started, database accessed, migrations, cloud AI, hardware or research-artifact changes.
+
+Next: owner reviews PR06 and its synthetic screenshots; real isolated backend-connected acceptance remains unexecuted. No confirmed backend blocker was found. Nothing staged, committed, pushed or published; separate approval is required for those actions and for merge.
+
+---
+
 ## PR19 finalization review - 2026-12-21
 
 Owner approved intended-file staging, commit, push and a PR targeting main; merge and deployment remain prohibited. Fresh origin/main is `828cef3805ff36fb36d842501e180d26736a621c`; PR03/#12 and PR18/#11 remain MERGED. Focused review found no blocking issue and required no implementation fixes. Current role/session/patient checks, source-filtered clinical notes, authorized PR03 retrieval, bounded coverage, before/after-provider revalidation, strict citation IDs, untrusted evidence separation, cloud flags and the legacy clinical-context guard remain enforced. Prompt instructions and citation checks do not establish semantic or clinical correctness; the documented cross-system revocation race remains.
