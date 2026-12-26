@@ -9,6 +9,7 @@ import AdminUsers from './AdminUsers.jsx';
 import ProfileCompletion from './ProfileCompletion.jsx';
 import ProfilePage from './ProfilePage.jsx';
 import ReportsPanel from './ReportsPanel.jsx';
+import DoctorDashboard from './DoctorDashboard.jsx';
 import PatientOverview, { ClinicalNotice } from './PatientOverview.jsx';
 import { ReportEvidence } from './ClinicalEvidence.jsx';
 import HealthAlertsPanel from './HealthAlertsPanel.jsx';
@@ -442,6 +443,7 @@ function Session({ preferredPatient, blockedPatients, noAuto, scopeMessage, onSw
 
         {!deniedPages.includes('security') && tab !== 'security' && <ProfileCompletion token={token} onOpen={() => navigate('security')} />}
         {patientId && patientLoad === 'ready' && user?.role === 'patient' && tab === 'overview' && <PatientOverview key={patientId} patientId={patientId} token={token} patient={selectedPatient} latest={latest} rows={vitals} user={user} history={history} medications={medications} onNavigate={navigate} onProfile={() => navigate('security')} />}
+        {patientId && patientLoad === 'ready' && user?.role === 'doctor' && tab === 'overview' && <DoctorDashboard patients={patients} onSelect={switchPatient} key={patientId} patientId={patientId} token={token} patient={selectedPatient} latest={latest} rows={vitals} user={user} history={history} medications={medications} onNavigate={navigate} onProfile={() => navigate('security')} />}
 
         {user?.role !== 'patient' && patientId && patientLoad === 'ready' && canOpenTab(user?.role, 'overview') && tab === 'overview' && <>
           <section className="welcome-row"><div><h2>{selectedPatient?.display_name || 'Patient overview'}</h2><p>Current status and recent observations <span className="subtle-separator">/</span> <span className="muted">{selectedPatient?.synthetic ? 'Synthetic demo profile' : 'Caregiver-managed profile'}</span></p></div><div className="updated-label">Updated {formatDate(latest?.recorded_at)}</div></section>
