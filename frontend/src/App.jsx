@@ -442,8 +442,9 @@ function Session({ preferredPatient, blockedPatients, noAuto, scopeMessage, onSw
 
         {!deniedPages.includes('security') && tab !== 'security' && <ProfileCompletion token={token} onOpen={() => navigate('security')} />}
         {patientId && patientLoad === 'ready' && user?.role === 'patient' && tab === 'overview' && <PatientOverview key={patientId} patientId={patientId} token={token} patient={selectedPatient} latest={latest} rows={vitals} user={user} history={history} medications={medications} onNavigate={navigate} onProfile={() => navigate('security')} />}
+        {patientId && patientLoad === 'ready' && user?.role === 'family_member' && tab === 'overview' && <PatientOverview key={patientId} patientId={patientId} token={token} patient={selectedPatient} latest={latest} rows={vitals} user={user} history={history} medications={medications} onNavigate={navigate} onProfile={() => navigate('security')} />}
 
-        {user?.role !== 'patient' && patientId && patientLoad === 'ready' && canOpenTab(user?.role, 'overview') && tab === 'overview' && <>
+        {user?.role !== 'patient' && user?.role !== 'family_member' && patientId && patientLoad === 'ready' && canOpenTab(user?.role, 'overview') && tab === 'overview' && <>
           <section className="welcome-row"><div><h2>{selectedPatient?.display_name || 'Patient overview'}</h2><p>Current status and recent observations <span className="subtle-separator">/</span> <span className="muted">{selectedPatient?.synthetic ? 'Synthetic demo profile' : 'Caregiver-managed profile'}</span></p></div><div className="updated-label">Updated {formatDate(latest?.recorded_at)}</div></section>
           <section className="metric-grid">
             <MetricCard label="Heart rate" value={latest?.heart_rate_bpm} unit=" bpm" icon="♡" />
@@ -468,7 +469,7 @@ function Session({ preferredPatient, blockedPatients, noAuto, scopeMessage, onSw
 
         </>}
 
-        {user?.role !== 'patient' && patientId && patientLoad === 'ready' && canOpenTab(user?.role, 'overview') && tab === 'overview' && <>
+        {user?.role !== 'patient' && user?.role !== 'family_member' && patientId && patientLoad === 'ready' && canOpenTab(user?.role, 'overview') && tab === 'overview' && <>
           <section className="panel explanation-panel"><div className="panel-heading"><div><p className="eyebrow">RAG + LLM</p><h3>Evidence-linked explanation</h3></div><span className="mode-tag">Optional cloud model</span></div><p className="panel-description">Local retrieval finds patient-report passages and a separate trusted-reference index. The cloud LLM is disabled by default; enable it only for the approved synthetic demo until privacy review is complete.</p><form className="explain-form" onSubmit={submitExplanation}><textarea rows="2" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={500} /><button className="primary" disabled={busy}>Generate explanation <span>→</span></button></form>
             {explanation && <div className="explanation-result"><div className="result-top"><span className="result-check">✓</span><div><strong>Explanation generated</strong><small>{explanation.mode?.replaceAll('_', ' ')} · {explanation.model} · {explanation.latency_seconds}s</small></div></div><div className="answer-markdown"><ReactMarkdown remarkPlugins={[remarkGfm]}>{explanation.answer || ""}</ReactMarkdown></div><p className="micro-note">{explanation.validation} This is not a diagnosis.</p><details><summary>View evidence packet and citations</summary><pre>{JSON.stringify(explanation.sources, null, 2)}</pre></details></div>}
           </section>

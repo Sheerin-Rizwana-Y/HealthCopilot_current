@@ -26,13 +26,13 @@ function MedicationDetails({ row, patientId, token }) {
     <ReadState resource={read} title="Medication history">{data => <>{!data.items.length && <p>No records in this date range.</p>}{data.items.map((item,i) => <article className="clinical-card" key={item.occurrence_id || i}><strong>{adherenceLabel(item.status)}</strong><p>Scheduled: {formatDate(item.scheduled_at)} - Actual: {formatDate(item.actual_at)} - Medication version {item.medication_version}</p><p>{item.reason} {item.notes}</p></article>)}<PageControls offset={offset} setOffset={setOffset} count={data.items.length} /></>}</ReadState><details><summary>Medication versions</summary><RecordHistory path={path + '/history'} token={token} /></details>
   </div>;
 }
-export default function MedicationsPanel({ patientId, token, user }) {
+export default function MedicationsPanel({ patientId, token, user, readOnly = false }) {
   const [offset, setOffset] = useState(0), [selected, setSelected] = useState(null);
   const path = patientPath(patientId, 'medication-records');
   const read = useClinicalRead(path + `?offset=${offset}&limit=20`, token);
   const eligibility = useClinicalRead(patientPath(patientId, `medication-eligibility?offset=${offset}&limit=20`), token);
   const refresh = () => { setSelected(null); read.retry(); eligibility.retry(); };
-  const permitted = can(user.role, 'personalMedication');
+  const permitted = !readOnly && can(user.role, 'personalMedication');
   return <section className="panel clinical-medications"><h3>Medication records</h3><p>Doctor prescriptions are read-only here. Personal records are self-reported, not doctor-verified. Do not change treatment without your care team.</p>
     {permitted && <details><summary>Add personal medication</summary><CommandForm token={token} path={path + '/personal'} build={medicationPayload} onSaved={refresh} label="Save personal medication"><MedicationFields /></CommandForm></details>}
     <ReadState resource={read} title="Medication records">{rows => <>{!rows.length && <p>No structured medication records. Legacy entries remain available separately.</p>}{rows.map(row => <article className="clinical-card" key={row.medication_id}><h4>{row.name}</h4><strong>{readable(row.category)} - {readable(row.verification_status)}</strong><p>{row.dose} {row.dose_unit} - {row.route} - {row.form} {row.strength} {row.strength_unit}</p><p>{readable(row.schedule?.kind)} - {row.schedule?.times?.join(', ')} - {row.schedule?.timezone}</p><p>Weekdays: {row.schedule?.weekdays?.join(', ') || 'Not applicable'} - Interval: {row.schedule?.interval_days ?? 'Not applicable'}</p><p>{row.start_date} to {row.end_date || 'No end date'} - {readable(row.status)} - {readable(row.applicability)} - Version {row.version}</p><p>{row.purpose}</p><p>{row.instructions}</p>
