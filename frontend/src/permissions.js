@@ -1,5 +1,6 @@
 const care = ['patient', 'caregiver', 'family_member', 'doctor'];
 const grants = {
+  conditionReport: ['patient'], personalMedication: ['patient', 'family_member'], notifications: care,
   medical: care, reports: care, reportWrite: care,
   reading: ['caregiver', 'doctor'], symptom: ['patient', 'caregiver', 'doctor'],
   history: ['patient', 'caregiver', 'doctor'], diagnosis: ['doctor'],
