@@ -287,10 +287,10 @@ Checkpoint: **9 December 2026 — 7 of 20 planned PRs merged (35% roadmap progre
 | 12 | Symptom tracking | Merged |
 | 13 | Chronic pain | Merged |
 | 14 | Personalized monitoring | Merged |
-| 15 | Periodic measurements | In development |
-| 16 | Diagnosis review | Planned |
-| 17 | Medication management | Planned |
-| 18 | Health alerts | Planned |
+| 15 | Periodic measurements | Merged|
+| 16 | Diagnosis review | Merged |
+| 17 | Medication management | Merged |
+| 18 | Health alerts | Merged |
 | 19 | AI integration | Planned |
 | 20 | System integration and testing | Planned |
 
