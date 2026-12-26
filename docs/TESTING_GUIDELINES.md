@@ -1,3 +1,15 @@
+## PR08 patient portal - 2026-12-25 (current)
+
+PR07 #15 is verified merged at `b793b07c17bc3c180eb34e071fd1e98173467376`; progress is **15/20 merged (75%)**. This supersedes earlier PR07-unmerged status entries below.
+
+PR08 is implemented in isolated `HealthCopilot_pr08` / `feat/patient-portal`, awaiting owner review/merge. Own-patient readings/trends, symptoms/pain, configured monitoring, conditions/clarification/authorized notes, personal medications, notifications and local AI/report evidence use existing API contracts. Shared components and scope safeguards are reusable by PR09-PR11; those role portals have not started. The collapsed mobile layout specificity defect is corrected.
+
+Final Node suite: **54 passed, zero failed/skipped**. Final Vite 5.4.21 build passed (311 modules, 3.51 s; one additional build after confirmed visual corrections). Final production browser **20/20 groups** and **8/8 database-free schema probes** passed. Eighteen synthetic screenshots, including 360/390/768/1440px layouts; 41-file manifest. Evidence is recorded in [PR08_PATIENT_PORTAL.md](PR08_PATIENT_PORTAL.md). Mocked evidence is not backend acceptance; real system acceptance remains pending PR20. No backend/dependency manifest changes, real data access, Docker or cloud activation. Original-checkout FAISS deletion status is separately unresolved and untouched under explicit owner authorization.
+
+Next: owner review, then publication only with explicit approval. Nothing staged, committed, pushed or merged; PR08 is not counted as merged. No badge award claimed. See the handoff for exact endpoints, screenshots, manifest, limitations and rollback.
+
+---
+
 ## PR07 final review / publication approval - 2026-12-23
 
 Focused review found no merge-blocking defect; no code corrections or test/build reruns were needed. Owner authorized commit, push and PR creation, but not merge. Reused: 39 frontend passes, 17/17 navigation and 14/14 authentication browser groups, successful Vite 5.4.21 build and 19 synthetic screenshots. Manifest remains 37 files; final whitespace/base/preservation checks passed. PR07 is approved for publication and remains unmerged; progress stays 14/20 (70%). Real backend-connected acceptance is pending PR20. Next: GitHub checks/review and explicit owner merge decision; PR08 not started. No badge award claimed. See [PR07_SIDEBAR_NAVIGATION.md](PR07_SIDEBAR_NAVIGATION.md). This entry supersedes earlier awaiting-publication statements.

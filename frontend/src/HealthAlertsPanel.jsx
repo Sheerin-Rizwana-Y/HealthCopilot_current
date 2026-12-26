@@ -1,0 +1,34 @@
+import { useState } from 'react';
+import { formatDate } from './api.js';
+import { patientPath, readable } from './clinicalRead.js';
+import { useClinicalRead, ReadState, PageControls } from './ClinicalRead.jsx';
+import { CommandForm } from './ClinicalCommands.jsx';
+
+function AlertDetails({ patientId, token, id, onSaved }) {
+  const path = patientPath(patientId, 'health-alerts/' + encodeURIComponent(id));
+  const read = useClinicalRead(path, token);
+  const [offset, setOffset] = useState(0);
+  const history = useClinicalRead(path + `/history?offset=${offset}&limit=20`, token);
+  return <div className="clinical-detail"><ReadState resource={read} title="Alert details">{data => <><p>Notification state: {data.own_notification ? readable(data.own_notification.state) : 'You are not a notification recipient for this alert.'}</p>{data.own_notification && <CommandForm token={token} path={path + '/receipt'} build={f => ({ expected_version: data.own_notification.version, action: f.action })} onSaved={() => { read.retry(); onSaved(); }} label="Save notification state"><label>Notification action<select name="action"><option value="read">Mark read</option><option value="acknowledge">Acknowledge</option></select></label></CommandForm>}</>}</ReadState><ReadState resource={history} title="Alert history">{data => <><p>Recent lifecycle history ({data.items.length} of {data.total})</p>{data.items.map((item,i) => <p key={i}>{formatDate(item.at)} - {readable(item.action)} - {readable(item.reason)}</p>)}<PageControls offset={offset} setOffset={setOffset} count={data.items.length} /></>}</ReadState></div>;
+}
+function Preferences({ token }) {
+  const read = useClinicalRead('/notification-preferences', token);
+  return <ReadState resource={read} title="Notification preferences">{data => <details><summary>Your notification preferences</summary><p>External email delivery is not enabled by this interface. Existing email preference: {data.email ? 'on' : 'off'}.</p><CommandForm key={data.version} token={token} path="/notification-preferences" build={f => ({ expected_version: data.version, in_app: f.in_app === 'on', email: data.email })} onSaved={read.retry} label="Save in-app preference"><label className="check-label"><input type="checkbox" name="in_app" defaultChecked={data.in_app} /> In-app routine notifications</label></CommandForm></details>}</ReadState>;
+}
+export default function HealthAlertsPanel({ patientId, token }) {
+  const [view, setView] = useState('alerts'), [offset, setOffset] = useState(0), [selected, setSelected] = useState(null);
+  const [filters, setFilters] = useState({ category: '', severity: '', lifecycle: '', start: '', end: '' });
+  const query = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([,v])=>v)));
+  const path = view === 'inbox' ? '/notifications?patient_id=' + encodeURIComponent(patientId) + '&' : patientPath(patientId, 'health-alerts?');
+  const read = useClinicalRead(path + query + `&offset=${offset}&limit=20`, token);
+  const unread = useClinicalRead('/notifications/unread-count?patient_id=' + encodeURIComponent(patientId), token);
+  const [evaluationOffset, setEvaluationOffset] = useState(0);
+  const evaluations = useClinicalRead(patientPath(patientId, `health-alert-evaluations?offset=${evaluationOffset}&limit=20`), token);
+  const refresh = () => { read.retry(); unread.retry(); };
+  return <section className="panel"><h3>Health alerts and notifications</h3><p>Acknowledged does not mean resolved. A failed evaluation does not mean normal health. The server controls recipients and clinical lifecycle.</p><ReadState resource={unread} title="Unread count">{data => <p>Your unread notifications: <strong>{data.count}</strong></p>}</ReadState>
+    <div className="clinical-pages"><button className="secondary" aria-pressed={view === 'alerts'} onClick={() => { setView('alerts'); setOffset(0); setSelected(null); }}>Health alerts</button><button className="secondary" aria-pressed={view === 'inbox'} onClick={() => { setView('inbox'); setOffset(0); setSelected(null); }}>Notification inbox</button></div>
+    <form className="clinical-form-grid" onSubmit={event => { event.preventDefault(); const f = Object.fromEntries(new FormData(event.currentTarget)); setFilters({ ...f, start: f.start ? f.start + 'T00:00:00Z' : '', end: f.end ? f.end + 'T00:00:00Z' : '' }); setOffset(0); setSelected(null); }}><label>Category<select name="category"><option value="">All authorized categories</option>{['physiological_emergency','measurement_due','measurement_overdue','medication_non_adherence','health_follow_up'].map(v=><option key={v} value={v}>{readable(v)}</option>)}</select></label><label>Severity<select name="severity"><option value="">All severities</option>{['informational','reminder','warning','critical'].map(v=><option key={v}>{v}</option>)}</select></label><label>Lifecycle<select name="lifecycle"><option value="">All lifecycle states</option>{['open','resolved','invalidated'].map(v=><option key={v}>{v}</option>)}</select></label><label>From UTC date<input name="start" type="date" /></label><label>Before UTC date<input name="end" type="date" /></label><button className="secondary">Filter alerts</button></form>
+    <ReadState resource={read} title="Health alerts">{data => <>{!data.items.length && <p>No authorized alerts for this view. This is not a statement that health is normal.</p>}{data.items.map(item => { const row = item.alert || item; return <article className="clinical-card" key={row.alert_id}><h4>{row.title || readable(row.category)}</h4><p>{row.message}</p><p>Category: {readable(row.category)} - Severity: {readable(row.severity)}</p><p>Clinical lifecycle: {readable(row.status)} - Evaluation: {readable(row.evaluation_state)}</p><p>{formatDate(row.created_at)} - {readable(row.source_module)}</p>{item.notification && <p>Your notification: {readable(item.notification.state)}</p>}<button className="secondary" onClick={() => setSelected(selected === row.alert_id ? null : row.alert_id)}>Details and notification actions</button>{selected === row.alert_id && <AlertDetails patientId={patientId} token={token} id={row.alert_id} onSaved={refresh} />}</article>; })}<PageControls offset={offset} setOffset={setOffset} count={data.items.length} /></>}</ReadState>
+    <details><summary>Evaluation availability</summary><ReadState resource={evaluations} title="Alert evaluations">{data => <><p>Showing {data.items.length} of {data.total} source evaluations.</p>{!data.items.length && <p>No evaluation records available; normal health cannot be inferred.</p>}{data.items.map((row,i)=><p key={i}>{readable(row.source_module)} - {readable(row.state)} - {readable(row.reason)} - {formatDate(row.updated_at)}</p>)}<PageControls offset={evaluationOffset} setOffset={setEvaluationOffset} count={data.items.length} /></>}</ReadState></details><Preferences token={token} />
+  </section>;
+}

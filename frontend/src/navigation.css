@@ -29,7 +29,7 @@
 .pr07-main .scope-status{padding:18px;background:#fff;border:1px solid #d9e3ee;border-radius:12px;font-size:15px;line-height:1.6;margin-bottom:20px}
 .pr06-auth .login-card .auth-logo{display:block;width:220px;max-width:100%;height:auto;margin:0 auto 20px;border-radius:12px}
 @media(max-width:760px){
- .pr07-shell,.pr07-shell.app-shell.is-expanded{display:block}
+ .pr07-shell.app-shell,.pr07-shell.app-shell.is-expanded{display:block}
  .pr07-sidebar{position:fixed;left:0;top:0;bottom:0;width:min(280px,86vw);height:100dvh;z-index:101;visibility:hidden;transform:translateX(-100%);padding:16px;gap:12px}
  .pr07-sidebar.is-open{visibility:visible;transform:none}
  .pr07-sidebar .nav-logo-full{display:block;max-width:190px}.pr07-sidebar .nav-logo-compact{display:none}
