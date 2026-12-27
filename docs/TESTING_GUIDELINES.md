@@ -1,3 +1,13 @@
+## PR09-FIX verification - 2026-12-27
+
+Reuse existing dependencies and the original project-root `.venv/Scripts/python.exe`; do not install packages or connect a real database. Final evidence: 70/70 frontend Node tests, one successful Vite 5.4.21 build, 15/15 caregiver production-browser groups with 11 schema-only probes, one focused active-emergency group, and unchanged PR08 20/20 browser groups with 8 schema-only probes. Exact commands and test-development corrections are in [PR09_CAREGIVER_DASHBOARD.md](PR09_CAREGIVER_DASHBOARD.md).
+
+`frontend/tests/caregiver_browser.py` extends PR08's isolated Chrome/CDP fixtures. All clinical data and network replies are synthetic; it imports schema and pure medication-identity modules only, never database-backed routes. Set `LIFORA_TEST_FRONTEND_URL` to the local production preview. Leave `LIFORA_CARE_START` and `LIFORA_CARE_EMERGENCY_ONLY` unset for the full caregiver suite. `LIFORA_CARE_START=monitoring` resumes the independent monitoring-onward development checks; `LIFORA_CARE_EMERGENCY_ONLY=1` runs just active emergency acknowledgment/check-in/safety-confirmed resolution. Do not add partial-run counts to full-suite counts.
+
+Ten deliverable screenshots are in `docs/pr09-screenshots/`. PR08's historical screenshot files were preserved; this task's regression captures went to ignored `frontend/dist/pr08-regression-screenshots/`. Helper/permission tests do not prove runtime backend authorization. Mocked 401/403, switching and late-response checks prove frontend behavior only. Real backend RBAC, persistence and system acceptance remain PR20.
+
+---
+
 ## PR08 patient portal - 2026-12-25 (current)
 
 PR07 #15 is verified merged at `b793b07c17bc3c180eb34e071fd1e98173467376`; progress is **15/20 merged (75%)**. This supersedes earlier PR07-unmerged status entries below.

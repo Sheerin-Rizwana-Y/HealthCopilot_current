@@ -30,14 +30,32 @@ export function CommandFeedback({ command }) {
   return <>{command.message && <p role="status">{command.message}</p>}{command.retry && <button className="secondary" disabled={command.busy} onClick={command.retrySame}>Retry identical request</button>}</>;
 }
 export function CommandForm({ token, path, build, onSaved, children, label = 'Save', className = '' }) {
-  const command = useClinicalCommand(token, onSaved);
+  const preparing = useRef(false), alive = useRef(false);
+  const [building, setBuilding] = useState(false);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  const dirty = useRef(false);
+  const command = useClinicalCommand(token, () => { dirty.current = false; onSaved?.(); });
+  const pendingState = useRef(false); pendingState.current = building || command.disabled;
+  useEffect(() => {
+    const navigation = event => { event.detail.dirty ||= dirty.current; event.detail.pending ||= pendingState.current || preparing.current; };
+    const blocked = () => { if (pendingState.current) setValidation('Finish or retry the pending request before navigating. Patient/session changes always clear protected data.'); };
+    const unload = event => { if (dirty.current || pendingState.current) { event.preventDefault(); event.returnValue = ''; } };
+    window.addEventListener('lifora-before-clinical-navigation', navigation);
+    window.addEventListener('lifora-clinical-navigation-blocked', blocked);
+    window.addEventListener('beforeunload', unload);
+    return () => { window.removeEventListener('lifora-before-clinical-navigation', navigation); window.removeEventListener('lifora-clinical-navigation-blocked', blocked); window.removeEventListener('beforeunload', unload); };
+  }, []);
   const [validation, setValidation] = useState('');
   async function submit(event) {
-    event.preventDefault(); setValidation('');
-    try { await command.send(path, build(Object.fromEntries(new FormData(event.currentTarget)))); }
-    catch { setValidation('Check the entered values. The request could not be prepared.'); }
+    event.preventDefault();
+    if (preparing.current || command.disabled) return;
+    preparing.current = true; setBuilding(true); setValidation('');
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    try { const body = await build(fields); if (alive.current) await command.send(path, body); }
+    catch { if (alive.current) setValidation('Check the entered values. The request could not be prepared.'); }
+    finally { preparing.current = false; if (alive.current) setBuilding(false); }
   }
-  return <div className={className}><form onSubmit={submit}><fieldset disabled={command.disabled}>{children}<button className="primary" type="submit">{command.busy ? 'Saving...' : label}</button></fieldset></form>{validation && <p role="alert">{validation}</p>}<CommandFeedback command={command} /></div>;
+  return <div className={className}><form onSubmit={submit} onChange={() => { dirty.current = true; }}><fieldset disabled={command.disabled || building}>{children}<button className="primary" type="submit">{command.busy ? 'Saving...' : label}</button></fieldset></form>{validation && <p role="alert">{validation}</p>}<CommandFeedback command={command} /></div>;
 }
 export function Field({ label, name, value = '', type = 'text', required = false, ...props }) {
   return <label>{label}<input name={name} type={type} defaultValue={value ?? ''} required={required} {...props} /></label>;

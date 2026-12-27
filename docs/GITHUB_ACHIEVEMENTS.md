@@ -1,4 +1,21 @@
+## PR09-FIX approved for publication - 2026-12-27
+
+Checkpoints 1-7 are complete in `HealthCopilot_pr09_fix`, branch `fix/pr09-caregiver-workflows`, base `d90cfad4366088010d7b5e614a773194d45b5e15`. Remote main was checked again with `git ls-remote` and still matches. PR09 #19 remains the original partial merge; this corrective work is **owner-approved for commit, push and corrective PR publication; unmerged**.
+
+Added versioned symptom observations/resolution/linked recurrence and pain details; configuration-driven measurements; structured adherence/correction and owner-approved backend-compatible PRN identity derivation; caregiver report evidence and one dedicated AI panel. Shared protected requests and immutable idempotent commands remain in use. Caregiver legacy Mark taken was removed from navigation; prescriptions/configurations remain read-only. Draft navigation, patient/session disposal and persistent caregiver 409 notices are covered.
+
+Actual verification: **70 frontend tests passed**, zero failures/skips; **one final Vite 5.4.21 build passed** (316 modules, 3.52 s); **15/15 caregiver production-browser groups**, **11 distinct schema/interoperability probes**, **1/1 focused active-emergency group**, and unchanged **20/20 PR08 browser groups plus 8 schema probes** passed. Browser APIs are mocked and records synthetic; these counts are different evidence types, not a single total. Ten caregiver screenshots were visually inspected at 360/390/768/1440px and in representative forms/history. No backend regression suite or real backend acceptance ran.
+
+Evidence, acceptance matrix, exact reusable paths, API contracts, changed-file manifest, limitations, rollback and compact PR10/PR11 handoff: [PR09_CAREGIVER_DASHBOARD.md](PR09_CAREGIVER_DASHBOARD.md). Next: GitHub checks/review and explicit owner merge approval. PR10, PR11, PR20 and ESP32 integration were not started. Real backend acceptance remains pending PR20; original FAISS deletion status remains untouched and unresolved. No badge award or corrective PR merge is claimed.
+
+---
+
 ## PR08 patient portal - 2026-12-25 (current)
+
+## PR09-FIX Checkpoint 1 - 2026-12-26
+
+PR09 #19 is merged at `d90cfad4366088010d7b5e614a773194d45b5e15` with partial scope. Isolated `fix/pr09-caregiver-workflows` corrects duplicate caregiver overview/AI rendering and structured Symptoms routing; preserves manual readings and emergency controls. Two existing caregiver tests passed and both edited JSX files parsed. Browser/full-suite/build acceptance remains pending; no corrective commit/publication/merge. Next: owner confirmation before Checkpoint 2. See `PR09_CAREGIVER_DASHBOARD.md` for manifest and limitations. Original FAISS status remains untouched and unresolved; real backend acceptance remains PR20.
+
 
 PR07 #15 is verified merged at `b793b07c17bc3c180eb34e071fd1e98173467376`; progress is **15/20 merged (75%)**. This supersedes earlier PR07-unmerged status entries below.
 

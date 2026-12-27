@@ -1,3 +1,9 @@
+## PR09-FIX status - 2026-12-27
+
+PR09 #19 was a partial merge at `d90cfad4366088010d7b5e614a773194d45b5e15`. Its remaining caregiver corrections are now implemented and verified locally on `fix/pr09-caregiver-workflows`; the fix is owner-approved for commit, push and corrective PR publication, and remains unmerged. Next action is GitHub checks/review and explicit owner merge approval. PR10/PR11 are handoff only, PR20 real backend acceptance remains pending, and no ESP32 integration was started. See [PR09_CAREGIVER_DASHBOARD.md](PR09_CAREGIVER_DASHBOARD.md). No merged count or badge increment for this fix.
+
+---
+
 ## PR08 patient portal - 2026-12-25 (current)
 
 PR07 #15 is verified merged at `b793b07c17bc3c180eb34e071fd1e98173467376`; progress is **15/20 merged (75%)**. This supersedes earlier PR07-unmerged status entries below.
@@ -209,7 +215,7 @@ PR05/GitHub #4 verified merged at 2026-12-06T13:31:32Z, merge/latest origin/main
 | 06 | `feat/auth-ui` | Responsive standalone authentication | Merged GitHub #14 at fd0c006 |
 | 07 | `feat/sidebar` | Branding, compact navigation and settings | Implemented; awaiting owner review and merge; see PR07_SIDEBAR_NAVIGATION.md |
 | 08 | `feat/patient-portal` | Patient dashboard and self-reported history | Pending |
-| 09 | `feat/caregiver-portal` | Caregiver observations and authorized workflows | Pending |
+| 09 | `feat/caregiver-portal` / `fix/pr09-caregiver-workflows` | Caregiver observations and authorized workflows | Original partial PR09 merged #19; PR09-FIX complete, publication approved; awaiting checks/review and merge; see PR09_CAREGIVER_DASHBOARD.md |
 | 10 | `feat/family-portal` | Family dashboard and actual measurement trends | Pending |
 | 11 | `feat/doctor-portal` | Doctor dashboard and clinical review | Pending |
 | 12 | `feat/symptom-tracking` | Event-based symptom episodes and history | Merged GitHub #5 |

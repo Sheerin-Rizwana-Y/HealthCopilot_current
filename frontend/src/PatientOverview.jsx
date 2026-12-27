@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { Readings, useClinicalRead, ReadState } from './ClinicalRead.jsx';
 import { patientPath, readable } from './clinicalRead.js';
 import SymptomsRead from './SymptomsRead.jsx';
+import CaregiverSymptoms from './CaregiverSymptoms.jsx';
 import MonitoringRead from './MonitoringRead.jsx';
 import ClinicalRecords from './ClinicalRecords.jsx';
 import MedicationsPanel from './MedicationsPanel.jsx';
 import HealthAlertsPanel from './HealthAlertsPanel.jsx';
 import AIAssistance from './ClinicalEvidence.jsx';
+import { allowClinicalNavigation } from './clinicalCommands.js';
 
 function OverviewSummary({ patientId, token, select }) {
   const domains = [['symptom-episodes?status=ongoing&limit=3', 'Recent symptoms', 'symptoms'], ['monitoring-configurations?status=active&limit=3', 'Configured monitoring', 'monitoring'], ['medication-records?limit=3', 'Medication summary', 'medications'], ['health-alerts?limit=3', 'Recent health alerts', 'alerts']];
@@ -24,12 +26,14 @@ export function ClinicalNotice({ token, tab }) {
   return message ? <p className="scope-status" role="status">{message}</p> : null;
 }
 export default function PatientOverview({ patientId, token, patient, latest, rows, onProfile, onNavigate, user, initialSection = 'readings', history = [], medications = [] }) {
-  const [section, setSection] = useState(initialSection);
+  const [section, updateSection] = useState(initialSection);
+  useEffect(() => { updateSection(initialSection); }, [initialSection]);
+  const setSection = next => { if (next === section || allowClinicalNavigation()) updateSection(next); };
   useEffect(() => { window.dispatchEvent(new Event('lifora-clinical-navigation')); }, [section]);
   const props = { patientId, token, user };
   return <div className="clinical-portal"><section className="welcome-row"><div><h2>{patient?.display_name || 'Your health overview'}</h2><p>{user?.role === 'patient' ? 'Your recorded health information.' : 'Recorded health information for this associated patient.'} Missing records do not establish normal health.</p></div><button className="secondary" onClick={onProfile}>View your profile</button></section>
     <nav className="clinical-sections" aria-label="Health overview sections">{[['readings','Readings and trends'],['symptoms','Symptoms and pain'],['monitoring','Personalized monitoring'],['records','Conditions and notes'],['medications','Medications'],['alerts','Alerts and notifications'],['ai','AI assistance']].map(([id,name]) => <button key={id} className="secondary" aria-current={section === id ? 'page' : undefined} onClick={() => setSection(id)}>{name}</button>)}<button className="secondary" onClick={() => onNavigate('reports')}>Medical reports</button></nav>
     {section === 'readings' && <><Readings latest={latest} rows={rows} /><OverviewSummary patientId={patientId} token={token} select={setSection} /></>}
-    {section === 'symptoms' && <SymptomsRead {...props} />}{section === 'monitoring' && <MonitoringRead {...props} />}{section === 'records' && <><ClinicalRecords {...props} /><details className="panel"><summary>Legacy unverified history</summary>{!history.length && <p>No legacy entries recorded.</p>}{history.map(row=><article className="clinical-card" key={row.id}><h4>{row.name}</h4><p>Legacy unverified - {row.category}</p><p>{row.details}</p><p>{row.reported_on}</p></article>)}</details></>}{section === 'medications' && <><MedicationsPanel {...props} /><details className="panel"><summary>Legacy unverified medications</summary>{medications.filter(row=>row.schema_version!==2).map(row=><p key={row.id}>{row.name}: {row.dosage_text} - {row.schedule_text} - Legacy unverified</p>)}</details></>}{section === 'alerts' && <HealthAlertsPanel {...props} />}{section === 'ai' && <AIAssistance {...props} />}
+    {section === 'symptoms' && (user?.role === 'caregiver' ? <CaregiverSymptoms {...props} /> : <SymptomsRead {...props} />)}{section === 'monitoring' && <MonitoringRead {...props} />}{section === 'records' && <><ClinicalRecords {...props} /><details className="panel"><summary>Legacy unverified history</summary>{!history.length && <p>No legacy entries recorded.</p>}{history.map(row=><article className="clinical-card" key={row.id}><h4>{row.name}</h4><p>Legacy unverified - {row.category}</p><p>{row.details}</p><p>{row.reported_on}</p></article>)}</details></>}{section === 'medications' && <><MedicationsPanel {...props} /><details className="panel"><summary>Legacy unverified medications</summary>{medications.filter(row=>row.schema_version!==2).map(row=><p key={row.id}>{row.name}: {row.dosage_text} - {row.schedule_text} - Legacy unverified</p>)}</details></>}{section === 'alerts' && <HealthAlertsPanel {...props} />}{section === 'ai' && <AIAssistance {...props} />}
   </div>;
 }

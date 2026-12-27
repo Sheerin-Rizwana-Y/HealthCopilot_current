@@ -12,6 +12,7 @@ const grants = {
 };
 export function can(role, permission) { return grants[permission]?.includes(role) ?? false; }
 export function canOpenTab(role, tab) {
+  if (tab === 'ai') return role === 'caregiver';
   const permission = { overview: 'medical', symptoms: 'medical', reports: 'reports', history: 'medical',
     emergency: 'medical', users: 'users', security: 'self', system: 'system' }[tab];
   return can(role, permission);
