@@ -6,6 +6,7 @@ export const destinations = [
   { id: 'symptoms', label: 'Symptom records', icon: 'symptoms' },
   { id: 'reports', label: 'Medical reports', icon: 'reports' },
   { id: 'history', label: 'History & medicines', icon: 'history' },
+  { id: 'ai', label: 'AI assistance', icon: 'reports' },
   { id: 'emergency', label: 'Alerts & emergency', icon: 'alerts' },
   { id: 'users', label: 'User management', icon: 'users' },
   { id: 'security', label: 'Profile & settings', icon: 'profile' },

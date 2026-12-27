@@ -22,3 +22,11 @@ export const canEditPersonal = (row, permitted) => permitted && row.category ===
 export const conditionLabel = row => row.verification_status === 'confirmed' ? (row.last_review?.action === 'correct' ? 'Doctor-confirmed (corrected)' : 'Doctor-confirmed diagnosis') : ({ pending_review: 'Self-reported - pending review', needs_clarification: 'Needs clarification', rejected: 'Rejected by doctor' }[row.verification_status] || 'Legacy unverified');
 export const adherenceLabel = state => ({ taken: 'Taken', missed: 'Missed', skipped: 'Skipped', refused: 'Refused', not_recorded: 'Not recorded' }[state] || 'Unknown');
 export function localAIRequest(form) { return { question: form.question.trim(), topics: form.topic ? [form.topic] : [], days: Number(form.days), mode: 'local' }; }
+
+// Navigation never silently discards an unresolved clinical command.
+export function allowClinicalNavigation() {
+  const detail = { dirty: false, pending: false };
+  window.dispatchEvent(new CustomEvent('lifora-before-clinical-navigation', {detail}));
+  if (detail.pending) { window.dispatchEvent(new Event('lifora-clinical-navigation-blocked')); return false; }
+  return !detail.dirty || window.confirm('Leave this form and discard its unsaved entries?');
+}
