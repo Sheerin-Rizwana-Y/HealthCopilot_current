@@ -1,3 +1,9 @@
+## PR10 focused verification - 2026-12-27
+
+Use the isolated PR10 worktree and existing dependencies. `node --test frontend/tests/*.test.js`: 74 passed, zero failed/skipped; `npm run build --prefix frontend`: Vite 5.4.21 passed (317 modules). Existing 70-test baseline retained with four family additions. Run `npm run preview -- --port 5191 --strictPort` from frontend; set `LIFORA_TEST_FRONTEND_URL=http://127.0.0.1:5191/` and invoke the original project-root `.venv/Scripts/python.exe -B frontend/tests/family_browser.py`: 12/12 groups passed. `LIFORA_FAMILY_DETAIL_ONLY=1` runs only the focused draft-disposal/header-storage assertions and detail captures (passed). Set PYTHONUTF8=1 on Windows. Browser uses existing PR08 CDP infrastructure, temporary Chrome profile and synthetic mocked APIs, including authorized care_team notes and linked patients with different monitoring configurations. No backend authorization acceptance or real data. Ten screenshots visually inspected; focused Patient/Caregiver regression passed in the same run. See [PR10_FAMILY_PORTAL.md](PR10_FAMILY_PORTAL.md) for precise evidence boundaries, initial harness corrections and full manifest. Do not start Docker or a live database for this suite.
+
+---
+
 ## PR09-FIX verification - 2026-12-27
 
 Reuse existing dependencies and the original project-root `.venv/Scripts/python.exe`; do not install packages or connect a real database. Final evidence: 70/70 frontend Node tests, one successful Vite 5.4.21 build, 15/15 caregiver production-browser groups with 11 schema-only probes, one focused active-emergency group, and unchanged PR08 20/20 browser groups with 8 schema-only probes. Exact commands and test-development corrections are in [PR09_CAREGIVER_DASHBOARD.md](PR09_CAREGIVER_DASHBOARD.md).

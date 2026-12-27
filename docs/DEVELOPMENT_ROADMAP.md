@@ -1,3 +1,13 @@
+## PR10 approved for replacement publication - 2026-12-27
+
+PR10 [GitHub #20](https://github.com/Sheerin-Rizwana-Y/HealthCopilot_current/pull/20), original head `d86c9928936a5e0e2196bad604c677e066c3879a`, is selectively integrated/corrected on `fix/pr10-family-portal` in `HealthCopilot_pr10`, based on verified main `bf20bfa0e001b1ed700bc021ae8506702b7adb62`. PR09-FIX #22 is independently confirmed merged, superseding earlier unmerged statements below. PR10 remains **unmerged, owner-approved for publication**; no new merged-feature or badge claim.
+
+Family shared routing, conditions/authorized notes, permitted personal medications, local AI, report evidence and persistent conflict review are complete at frontend/mocked acceptance level. **74 frontend tests passed**, one production build passed, **12/12 mocked browser groups plus one focused scope/detail check passed**, including affected Patient/Caregiver regression. Ten screenshots inspected at 360/390/768/1440 and in detail views. Full contracts, acceptance matrix, attribution, manifest, commands, rollback and limitations: [PR10_FAMILY_PORTAL.md](PR10_FAMILY_PORTAL.md).
+
+Owner authorized commit, push and a replacement PR referencing #20 after minimal checks. Latest fetched main still matches the verified base, the 23-file manifest is unchanged, and existing test/build/browser evidence is reused without reruns. Next: review replacement PR checks and await separate explicit merge approval. Original PR #20 remains open and untouched; no merge is authorized. Real backend acceptance remains PR20; no PR11, hardware or FAISS work. Original checkout/earlier worktrees, backend, environment, dependencies and databases preserved.
+
+---
+
 ## PR09-FIX status - 2026-12-27
 
 PR09 #19 was a partial merge at `d90cfad4366088010d7b5e614a773194d45b5e15`. Its remaining caregiver corrections are now implemented and verified locally on `fix/pr09-caregiver-workflows`; the fix is owner-approved for commit, push and corrective PR publication, and remains unmerged. Next action is GitHub checks/review and explicit owner merge approval. PR10/PR11 are handoff only, PR20 real backend acceptance remains pending, and no ESP32 integration was started. See [PR09_CAREGIVER_DASHBOARD.md](PR09_CAREGIVER_DASHBOARD.md). No merged count or badge increment for this fix.
