@@ -8,6 +8,7 @@ import ClinicalRecords from './ClinicalRecords.jsx';
 import MedicationsPanel from './MedicationsPanel.jsx';
 import HealthAlertsPanel from './HealthAlertsPanel.jsx';
 import AIAssistance from './ClinicalEvidence.jsx';
+import { visibleSections } from './family.js';
 import { allowClinicalNavigation } from './clinicalCommands.js';
 
 function OverviewSummary({ patientId, token, select }) {
@@ -32,7 +33,7 @@ export default function PatientOverview({ patientId, token, patient, latest, row
   useEffect(() => { window.dispatchEvent(new Event('lifora-clinical-navigation')); }, [section]);
   const props = { patientId, token, user };
   return <div className="clinical-portal"><section className="welcome-row"><div><h2>{patient?.display_name || 'Your health overview'}</h2><p>{user?.role === 'patient' ? 'Your recorded health information.' : 'Recorded health information for this associated patient.'} Missing records do not establish normal health.</p></div><button className="secondary" onClick={onProfile}>View your profile</button></section>
-    <nav className="clinical-sections" aria-label="Health overview sections">{[['readings','Readings and trends'],['symptoms','Symptoms and pain'],['monitoring','Personalized monitoring'],['records','Conditions and notes'],['medications','Medications'],['alerts','Alerts and notifications'],['ai','AI assistance']].map(([id,name]) => <button key={id} className="secondary" aria-current={section === id ? 'page' : undefined} onClick={() => setSection(id)}>{name}</button>)}<button className="secondary" onClick={() => onNavigate('reports')}>Medical reports</button></nav>
+    <nav className="clinical-sections" aria-label="Health overview sections">{visibleSections(user?.role, [['readings','Readings and trends'],['symptoms','Symptoms and pain'],['monitoring','Personalized monitoring'],['records','Conditions and notes'],['medications','Medications'],['alerts','Alerts and notifications'],['ai','AI assistance']]).map(([id,name]) => <button key={id} className="secondary" aria-current={section === id ? 'page' : undefined} onClick={() => setSection(id)}>{name}</button>)}<button className="secondary" onClick={() => onNavigate('reports')}>Medical reports</button></nav>
     {section === 'readings' && <><Readings latest={latest} rows={rows} /><OverviewSummary patientId={patientId} token={token} select={setSection} /></>}
     {section === 'symptoms' && (user?.role === 'caregiver' ? <CaregiverSymptoms {...props} /> : <SymptomsRead {...props} />)}{section === 'monitoring' && <MonitoringRead {...props} />}{section === 'records' && <><ClinicalRecords {...props} /><details className="panel"><summary>Legacy unverified history</summary>{!history.length && <p>No legacy entries recorded.</p>}{history.map(row=><article className="clinical-card" key={row.id}><h4>{row.name}</h4><p>Legacy unverified - {row.category}</p><p>{row.details}</p><p>{row.reported_on}</p></article>)}</details></>}{section === 'medications' && <><MedicationsPanel {...props} /><details className="panel"><summary>Legacy unverified medications</summary>{medications.filter(row=>row.schema_version!==2).map(row=><p key={row.id}>{row.name}: {row.dosage_text} - {row.schedule_text} - Legacy unverified</p>)}</details></>}{section === 'alerts' && <HealthAlertsPanel {...props} />}{section === 'ai' && <AIAssistance {...props} />}
   </div>;
