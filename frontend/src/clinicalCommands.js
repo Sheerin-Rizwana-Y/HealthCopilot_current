@@ -12,11 +12,11 @@ export function medicationPayload(form) {
       interval_days: kind === 'interval' ? Number(form.interval_days) : null },
     start_date: form.start_date, end_date: form.end_date || null, purpose: form.purpose || '', instructions: form.instructions || '', condition_id: form.condition_id || null };
 }
-export function createCommand(path, body, key = crypto.randomUUID()) {
-  return Object.freeze({ path, serialized: JSON.stringify(body), key });
+export function createCommand(path, body, key = crypto.randomUUID(), method = 'POST') {
+  return Object.freeze({ path, serialized: JSON.stringify(body), key, method });
 }
 export function commandOptions(command, token, signal) {
-  return { token, signal, method: 'POST', body: JSON.parse(command.serialized), headers: { 'Idempotency-Key': command.key } };
+  return { token, signal, method: command.method || 'POST', body: JSON.parse(command.serialized), headers: { 'Idempotency-Key': command.key } };
 }
 export const canEditPersonal = (row, permitted) => permitted && row.category === 'self_reported' && row.status === 'active';
 export const conditionLabel = row => row.verification_status === 'confirmed' ? (row.last_review?.action === 'correct' ? 'Doctor-confirmed (corrected)' : 'Doctor-confirmed diagnosis') : ({ pending_review: 'Self-reported - pending review', needs_clarification: 'Needs clarification', rejected: 'Rejected by doctor' }[row.verification_status] || 'Legacy unverified');

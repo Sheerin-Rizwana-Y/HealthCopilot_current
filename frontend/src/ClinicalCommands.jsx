@@ -6,9 +6,9 @@ export function useClinicalCommand(token, onRefresh) {
   const current = useRef(false), controller = useRef(null), locked = useRef(false), pending = useRef(null);
   const [state, setState] = useState({ busy: false, retry: false, message: '' });
   useEffect(() => { current.current = true; controller.current = new AbortController(); return () => { current.current = false; controller.current.abort(); pending.current = null; }; }, [token]);
-  async function send(path, body) {
+  async function send(path, body, method = 'POST') {
     if (locked.current || !current.current) return false;
-    if (!pending.current) pending.current = createCommand(path, body);
+    if (!pending.current) pending.current = createCommand(path, body, undefined, method);
     locked.current = true; setState({ busy: true, retry: false, message: '' });
     try {
       await api(pending.current.path, commandOptions(pending.current, token, controller.current.signal));
@@ -29,7 +29,7 @@ export function useClinicalCommand(token, onRefresh) {
 export function CommandFeedback({ command }) {
   return <>{command.message && <p role="status">{command.message}</p>}{command.retry && <button className="secondary" disabled={command.busy} onClick={command.retrySame}>Retry identical request</button>}</>;
 }
-export function CommandForm({ token, path, build, onSaved, children, label = 'Save', className = '' }) {
+export function CommandForm({ token, path, build, onSaved, children, label = 'Save', method = 'POST', className = '' }) {
   const preparing = useRef(false), alive = useRef(false);
   const [building, setBuilding] = useState(false);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -51,7 +51,7 @@ export function CommandForm({ token, path, build, onSaved, children, label = 'Sa
     if (preparing.current || command.disabled) return;
     preparing.current = true; setBuilding(true); setValidation('');
     const fields = Object.fromEntries(new FormData(event.currentTarget));
-    try { const body = await build(fields); if (alive.current) await command.send(path, body); }
+    try { const body = await build(fields); if (alive.current) await command.send(path, body, method); }
     catch { if (alive.current) setValidation('Check the entered values. The request could not be prepared.'); }
     finally { preparing.current = false; if (alive.current) setBuilding(false); }
   }

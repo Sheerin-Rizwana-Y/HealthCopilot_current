@@ -1,3 +1,13 @@
+## PR11 approved for replacement publication ? 2026-12-28
+
+PR09-FIX #22 and replacement PR10 #23 are independently confirmed merged; original #20 is closed. Verified fetched main: `4de2a69ab7941bc0d7f095079092fe8ce19b99a9`. Accepted roadmap remains **90%**. PR11 original collaborator [#21](https://github.com/Sheerin-Rizwana-Y/HealthCopilot_current/pull/21), head `7ac104a394763c290d14c4e38c9fc8ed99ec7d4f`, is selectively integrated and corrected locally in `HealthCopilot_pr11` / `fix/pr11-doctor-portal`. PR11 is **owner-approved for replacement publication; unmerged**; no badge increment/award claimed.
+
+Doctor dashboard, monitoring, diagnosis review, notes, prescriptions and shared clinical evidence are complete at frontend/mocked acceptance level. One consolidated Node run: **90 passed** (74 baseline + 2 collaborator + 14 Doctor); **27 schema probes** and **15 final production mocked browser groups** passed, including Patient/Caregiver/Family regressions. Final production build passed (322 modules); three builds were needed to resolve two concrete JSX integration defects found by browser testing. Ten synthetic screenshots at 360/390/768/1440 and detail views. Exact commands, original findings, attribution, contracts, manifest, rollback and PR20 handoff: [PR11_DOCTOR_PORTAL.md](PR11_DOCTOR_PORTAL.md).
+
+Final publication Node rerun after both JSX corrections: **90 passed, 0 failed/cancelled/skipped**, 579.3076 ms. Latest fetched main and the 33-file manifest remain unchanged. Owner authorized staging/commit/push/replacement PR; next action is PR checks/review and separate explicit approval before merge. Existing build/schema/browser/screenshot evidence is reused without reruns. Real backend authorization/persistence and deployment remain PR20. No PR20 implementation, Docker/database access, backend/environment/dependency change, hardware or FAISS work. Original checkout and earlier worktree working files preserved. This entry supersedes older PR09-FIX/PR10 unmerged statements below.
+
+---
+
 ## PR10 approved for replacement publication - 2026-12-27
 
 PR10 [GitHub #20](https://github.com/Sheerin-Rizwana-Y/HealthCopilot_current/pull/20), original head `d86c9928936a5e0e2196bad604c677e066c3879a`, is selectively integrated/corrected on `fix/pr10-family-portal` in `HealthCopilot_pr10`, based on verified main `bf20bfa0e001b1ed700bc021ae8506702b7adb62`. PR09-FIX #22 is independently confirmed merged, superseding earlier unmerged statements below. PR10 remains **unmerged, owner-approved for publication**; no new merged-feature or badge claim.
@@ -227,7 +237,7 @@ PR05/GitHub #4 verified merged at 2026-12-06T13:31:32Z, merge/latest origin/main
 | 08 | `feat/patient-portal` | Patient dashboard and self-reported history | Pending |
 | 09 | `feat/caregiver-portal` / `fix/pr09-caregiver-workflows` | Caregiver observations and authorized workflows | Original partial PR09 merged #19; PR09-FIX complete, publication approved; awaiting checks/review and merge; see PR09_CAREGIVER_DASHBOARD.md |
 | 10 | `feat/family-portal` | Family dashboard and actual measurement trends | Pending |
-| 11 | `feat/doctor-portal` | Doctor dashboard and clinical review | Pending |
+| 11 | `fix/pr11-doctor-portal` | Doctor dashboard and clinical review | Locally complete, awaiting owner review; not published/merged; see PR11_DOCTOR_PORTAL.md |
 | 12 | `feat/symptom-tracking` | Event-based symptom episodes and history | Merged GitHub #5 |
 | 13 | `feat/chronic-pain` | Prolonged/recurring pain details and reported-score summaries | Merged GitHub #6 |
 | 14 | `feat/personalized-monitoring` | Doctor-approved versioned monitoring configurations | Merged GitHub #7 |
